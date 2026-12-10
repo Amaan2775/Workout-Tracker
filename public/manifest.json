@@ -1,0 +1,27 @@
+{
+  "name": "Workout Tracker",
+  "short_name": "WorkoutTracker",
+  "description": "Personal home workout tracker with progress analytics",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#4A1824",
+  "theme_color": "#4A1824",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%234A1824'/%3E%3Cpath d='M38.400000000000006,96.0 H153.6 M38.400000000000006,57.599999999999994 V134.4 M153.6,57.599999999999994 V134.4 M9.024000000000004,76.8 V115.2 M182.976,76.8 V115.2' stroke='%23D4FF1A' stroke-width='10' stroke-linecap='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%234A1824'/%3E%3Cpath d='M102.4,256.0 H409.6 M102.4,153.6 V358.4 M409.6,153.6 V358.4 M24.063999999999993,204.8 V307.2 M487.93600000000004,204.8 V307.2' stroke='%23D4FF1A' stroke-width='26' stroke-linecap='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": [
+    "fitness",
+    "health"
+  ],
+  "lang": "en-US"
+}

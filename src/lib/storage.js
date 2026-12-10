@@ -2,9 +2,9 @@
 // STORAGE MODULE — localStorage CRUD Helpers
 // ============================================
 
-const STORAGE_KEY = 'workout-tracker-data';
+export const STORAGE_KEY = 'workout-tracker-data';
 
-const DEFAULT_DATA = {
+export const DEFAULT_DATA = {
   routines: [],
   sessions: [],
   bodyProgress: [],
@@ -22,7 +22,7 @@ const DEFAULT_DATA = {
 /**
  * Get all app data from localStorage
  */
-function getAllData() {
+export function getAllData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_DATA };
@@ -42,9 +42,10 @@ function getAllData() {
 /**
  * Save all app data to localStorage
  */
-function saveAllData(data) {
+export function saveAllData(data) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    emit();
     return true;
   } catch (e) {
     if (e.name === 'QuotaExceededError' || e.code === 22) {
@@ -59,7 +60,7 @@ function saveAllData(data) {
 /**
  * Get a specific section of data
  */
-function getData(key) {
+export function getData(key) {
   const data = getAllData();
   return data[key];
 }
@@ -67,7 +68,7 @@ function getData(key) {
 /**
  * Set a specific section of data
  */
-function setData(key, value) {
+export function setData(key, value) {
   const data = getAllData();
   data[key] = value;
   return saveAllData(data);
@@ -75,11 +76,11 @@ function setData(key, value) {
 
 // ===== Routines =====
 
-function getRoutines() {
+export function getRoutines() {
   return getData('routines') || [];
 }
 
-function saveRoutine(routine) {
+export function saveRoutine(routine) {
   const routines = getRoutines();
   const idx = routines.findIndex(r => r.id === routine.id);
   if (idx >= 0) {
@@ -90,22 +91,22 @@ function saveRoutine(routine) {
   return setData('routines', routines);
 }
 
-function deleteRoutine(id) {
+export function deleteRoutine(id) {
   const routines = getRoutines().filter(r => r.id !== id);
   return setData('routines', routines);
 }
 
-function getRoutineById(id) {
+export function getRoutineById(id) {
   return getRoutines().find(r => r.id === id);
 }
 
 // ===== Sessions =====
 
-function getSessions() {
+export function getSessions() {
   return getData('sessions') || [];
 }
 
-function saveSession(session) {
+export function saveSession(session) {
   const sessions = getSessions();
   const idx = sessions.findIndex(s => s.id === session.id);
   if (idx >= 0) {
@@ -116,18 +117,18 @@ function saveSession(session) {
   return setData('sessions', sessions);
 }
 
-function deleteSession(id) {
+export function deleteSession(id) {
   const sessions = getSessions().filter(s => s.id !== id);
   return setData('sessions', sessions);
 }
 
 // ===== Custom Exercises =====
 
-function getCustomExercises() {
+export function getCustomExercises() {
   return getData('customExercises') || [];
 }
 
-function saveCustomExercise(exercise) {
+export function saveCustomExercise(exercise) {
   const exercises = getCustomExercises();
   exercises.push(exercise);
   return setData('customExercises', exercises);
@@ -135,25 +136,25 @@ function saveCustomExercise(exercise) {
 
 // ===== Active Session =====
 
-function getActiveSession() {
+export function getActiveSession() {
   return getData('activeSession');
 }
 
-function saveActiveSession(session) {
+export function saveActiveSession(session) {
   return setData('activeSession', session);
 }
 
-function clearActiveSession() {
+export function clearActiveSession() {
   return setData('activeSession', null);
 }
 
 // ===== Body Progress =====
 
-function getBodyProgress() {
+export function getBodyProgress() {
   return getData('bodyProgress') || [];
 }
 
-function saveBodyEntry(entry) {
+export function saveBodyEntry(entry) {
   const progress = getBodyProgress();
   const idx = progress.findIndex(p => p.date === entry.date);
   if (idx >= 0) {
@@ -165,35 +166,35 @@ function saveBodyEntry(entry) {
   return setData('bodyProgress', progress);
 }
 
-function deleteBodyEntry(date) {
+export function deleteBodyEntry(date) {
   const progress = getBodyProgress().filter(p => p.date !== date);
   return setData('bodyProgress', progress);
 }
 
 // ===== Settings =====
 
-function getSettings() {
+export function getSettings() {
   return getData('settings') || DEFAULT_DATA.settings;
 }
 
-function updateSettings(updates) {
+export function updateSettings(updates) {
   const settings = { ...getSettings(), ...updates };
   return setData('settings', settings);
 }
 
 // ===== Onboarding =====
 
-function isOnboardingComplete() {
+export function isOnboardingComplete() {
   return getData('onboardingComplete') === true;
 }
 
-function completeOnboarding() {
+export function completeOnboarding() {
   return setData('onboardingComplete', true);
 }
 
 // ===== Export / Import =====
 
-function exportData() {
+export function exportData() {
   const data = getAllData();
   // Remove active session from export
   const { activeSession, ...exportData } = data;
@@ -206,7 +207,7 @@ function exportData() {
   URL.revokeObjectURL(url);
 }
 
-function importData(jsonString, mode = 'replace') {
+export function importData(jsonString, mode = 'replace') {
   try {
     const imported = JSON.parse(jsonString);
     if (mode === 'replace') {
@@ -234,43 +235,40 @@ function importData(jsonString, mode = 'replace') {
   }
 }
 
-function clearAllData() {
+export function clearAllData() {
   localStorage.removeItem(STORAGE_KEY);
+  emit();
 }
 
 // ===== Helpers =====
 
-function generateId() {
+export function generateId() {
   return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 9);
 }
 
-// Expose to global namespace
-window.storage = {
-  getAllData,
-  saveAllData,
-  getData,
-  setData,
-  getRoutines,
-  saveRoutine,
-  deleteRoutine,
-  getRoutineById,
-  getSessions,
-  saveSession,
-  deleteSession,
-  getCustomExercises,
-  saveCustomExercise,
-  getActiveSession,
-  saveActiveSession,
-  clearActiveSession,
-  getBodyProgress,
-  saveBodyEntry,
-  deleteBodyEntry,
-  getSettings,
-  updateSettings,
-  isOnboardingComplete,
-  completeOnboarding,
-  exportData,
-  importData,
-  clearAllData,
-  generateId
-};
+
+// ===== Change subscription (for React's useSyncExternalStore) =====
+
+const listeners = new Set();
+let snapshot = null;
+
+function emit() {
+  snapshot = null;
+  listeners.forEach(fn => fn());
+}
+
+export function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+// Stable reference until the next write, as useSyncExternalStore requires
+export function getSnapshot() {
+  if (!snapshot) snapshot = getAllData();
+  return snapshot;
+}
+
+// Other tabs writing to the same key
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY) emit();
+});

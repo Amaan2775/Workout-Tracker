@@ -2,31 +2,28 @@
 // EXERCISE LIBRARY — Pre-seeded Data
 // ============================================
 
-const MUSCLE_GROUPS = [
+import { getCustomExercises } from '../lib/storage.js';
+
+export const MUSCLE_GROUPS = [
   'Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Cardio'
 ];
 
-const MUSCLE_GROUP_EMOJIS = {
-  'Chest': '🫁',
-  'Back': '🔙',
-  'Shoulders': '💪',
-  'Arms': '💪',
-  'Legs': '🦵',
-  'Core': '🎯',
-  'Cardio': '❤️‍🔥'
+// Lucide icon name per muscle group
+export const MUSCLE_GROUP_ICONS = {
+  'Chest': 'shield',
+  'Back': 'layers',
+  'Shoulders': 'triangle',
+  'Arms': 'dumbbell',
+  'Legs': 'footprints',
+  'Core': 'target',
+  'Cardio': 'heart-pulse'
 };
 
-const MUSCLE_GROUP_COLORS = {
-  'Chest': 'purple',
-  'Back': 'navy',
-  'Shoulders': 'coral',
-  'Arms': 'deep',
-  'Legs': 'green',
-  'Core': 'coral',
-  'Cardio': 'purple'
-};
+export function muscleIcon(group) {
+  return MUSCLE_GROUP_ICONS[group] || 'dumbbell';
+}
 
-const CATEGORIES = [
+export const CATEGORIES = [
   'Push/Pull/Legs',
   'Upper/Lower',
   'Cardio',
@@ -34,9 +31,9 @@ const CATEGORIES = [
   'Custom'
 ];
 
-const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
+export const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
 
-const EQUIPMENT_LIST = [
+export const EQUIPMENT_LIST = [
   'Bodyweight',
   'Dumbbells',
   'Resistance Band',
@@ -44,7 +41,7 @@ const EQUIPMENT_LIST = [
   'Kettlebell'
 ];
 
-const DEFAULT_EXERCISES = [
+export const DEFAULT_EXERCISES = [
   // ===== CHEST =====
   {
     id: 'ex-chest-001',
@@ -689,28 +686,28 @@ const DEFAULT_EXERCISES = [
   }
 ];
 
-function getAllExercises() {
-  const customExercises = (window.storage && window.storage.getCustomExercises) ? window.storage.getCustomExercises() : [];
+export function getAllExercises() {
+  const customExercises = getCustomExercises();
   return [...DEFAULT_EXERCISES, ...customExercises];
 }
 
-function getExerciseById(id) {
+export function getExerciseById(id) {
   return getAllExercises().find(ex => ex.id === id);
 }
 
-function getExercisesByMuscleGroup(group) {
+export function getExercisesByMuscleGroup(group) {
   return getAllExercises().filter(ex => ex.muscleGroup === group);
 }
 
-function getExercisesByDifficulty(difficulty) {
+export function getExercisesByDifficulty(difficulty) {
   return getAllExercises().filter(ex => ex.difficulty === difficulty);
 }
 
-function getExercisesByEquipment(equipment) {
+export function getExercisesByEquipment(equipment) {
   return getAllExercises().filter(ex => ex.equipment === equipment);
 }
 
-function searchExercises(query) {
+export function searchExercises(query) {
   const q = query.toLowerCase();
   return getAllExercises().filter(ex =>
     ex.name.toLowerCase().includes(q) ||
@@ -718,19 +715,3 @@ function searchExercises(query) {
     ex.equipment.toLowerCase().includes(q)
   );
 }
-
-// Expose to global namespace
-window.exerciseLibrary = {
-  MUSCLE_GROUPS,
-  MUSCLE_GROUP_EMOJIS,
-  MUSCLE_GROUP_COLORS,
-  CATEGORIES,
-  DIFFICULTIES,
-  EQUIPMENT_LIST,
-  getAllExercises,
-  getExerciseById,
-  getExercisesByMuscleGroup,
-  getExercisesByDifficulty,
-  getExercisesByEquipment,
-  searchExercises
-};
