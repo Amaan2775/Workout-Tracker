@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish as a GitHub Release, e.g. 1.0.0 (leave empty to only build)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -37,14 +42,22 @@ jobs:
           npx cap sync android
 
       - name: Set version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
-            echo "VERSION_NAME=${TAG#v}" >> "$GITHUB_ENV"
+            VERSION="${GITHUB_REF_NAME#v}"
+            RELEASE=true
+          elif [[ -n "$INPUT_VERSION" ]]; then
+            VERSION="${INPUT_VERSION#v}"
+            RELEASE=true
           else
-            echo "VERSION_NAME=0.0.0-dev" >> "$GITHUB_ENV"
+            VERSION="0.0.0-dev"
+            RELEASE=false
           fi
+          echo "VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
           echo "VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
 
       - name: Decode release keystore
         id: keystore
@@ -81,8 +94,11 @@ jobs:
           path: workout-tracker-*.apk
 
       - name: Publish GitHub Release
-        if: github.ref_type == 'tag'
+        if: env.RELEASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION_NAME }}
+          target_commitish: ${{ github.sha }}
+          name: Workout Tracker ${{ env.VERSION_NAME }}
           files: workout-tracker-*.apk
           generate_release_notes: true

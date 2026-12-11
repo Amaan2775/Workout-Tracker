@@ -38,7 +38,9 @@ The APK is in `android/app/build/outputs/apk/debug/`. `npm run android:open` ope
 
 ## Releases (maintainers)
 
-Push a tag to build an APK and publish it as a GitHub Release:
+Easiest: Actions tab, "Android APK", "Run workflow", type a version such as `1.0.0`. It builds the APK and publishes it on the Releases page, where it downloads as a plain `.apk` (no zip). Leave the version empty to only build a test APK as a zipped artifact.
+
+Or push a tag:
 
 ```
 git tag v1.0.0
