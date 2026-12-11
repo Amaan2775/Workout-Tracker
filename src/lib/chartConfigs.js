@@ -1,15 +1,18 @@
 import { alpha } from './chartTheme.js';
-import { MUSCLE_GROUPS } from '../data/exerciseLibrary.js';
+import { MUSCLE_GROUPS, bandLabel } from '../data/exerciseLibrary.js';
 import { formatDateShort } from './format.js';
 import { filterDataByRange, getMuscleGroupDistribution, getPRHistory, sessionsPerWeek } from './stats.js';
 
 const base = { responsive: true, maintainAspectRatio: false };
 
-export function strengthConfig(c, sessions, exerciseId, range, metric, unit) {
+export function strengthConfig(c, sessions, exerciseId, range, metric, unit, tracking = 'weight') {
   const history = filterDataByRange(getPRHistory(sessions, exerciseId), 'date', range);
   if (!exerciseId || history.length === 0) return null;
 
-  const labels = { weight: 'Max weight', volume: 'Total volume', reps: 'Max reps', sets: 'Sets' };
+  const labels = {
+    weight: tracking === 'band' ? 'Band level' : 'Max weight', volume: 'Total volume', reps: 'Max reps',
+    sets: 'Sets', duration: 'Best seconds'
+  };
   const points = history.map(h => h[metric] ?? 0);
 
   return {
@@ -34,11 +37,18 @@ export function strengthConfig(c, sessions, exerciseId, range, metric, unit) {
       ...base,
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { label: (ctx) => `${ctx.raw}${metric === 'weight' || metric === 'volume' ? ' ' + unit : ''}` } }
+        tooltip: { callbacks: { label: (ctx) => {
+          if (metric === 'weight' && tracking === 'band') return bandLabel(ctx.raw);
+          if (metric === 'duration') return `${ctx.raw}s`;
+          return `${ctx.raw}${metric === 'weight' || metric === 'volume' ? ' ' + unit : ''}`;
+        } } }
       },
       scales: {
         x: { grid: { color: c.grid } },
-        y: { grid: { color: c.grid }, beginAtZero: false }
+        y: {
+          grid: { color: c.grid }, beginAtZero: false,
+          ...(metric === 'weight' && tracking === 'band' ? { min: 0, max: 6, ticks: { stepSize: 1, callback: (v) => (v >= 1 && v <= 5 ? bandLabel(v) : '') } } : {})
+        }
       }
     }
   };

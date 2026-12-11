@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import Box from '@mui/material/Box';
 import { Chart, applyChartDefaults, getChartColors } from '../lib/chartTheme.js';
 import { useUI } from '../context/UIContext.jsx';
 
@@ -19,8 +20,8 @@ export default function ChartCanvas({ build, deps = [], height, style }) {
   }, [chartTheme, ...deps]);
 
   return (
-    <div className="chart-container" style={{ height, ...style }}>
+    <Box sx={{ position: 'relative', width: '100%', height, py: 1, '& canvas': { maxHeight: '100%' } }} style={style}>
       <canvas ref={ref} />
-    </div>
+    </Box>
   );
 }

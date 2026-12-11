@@ -1,122 +1,144 @@
 import { useState } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Grid from '@mui/material/Grid';
+import MenuItem from '@mui/material/MenuItem';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Typography from '@mui/material/Typography';
 import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
+import { bandLabel, getExerciseById, getTracking } from '../data/exerciseLibrary.js';
 import { generateId, saveBodyEntry } from '../lib/storage.js';
-import {
-  calculateLongestStreak, calculateStreak, getLoggedExercises, getPRData, getPRHistory
-} from '../lib/stats.js';
-import {
-  bodyWeightConfig, consistencyConfig, durationConfig, radarConfig, strengthConfig
-} from '../lib/chartConfigs.js';
+import { calculateLongestStreak, calculateStreak, getLoggedExercises, getPRData, getPRHistory } from '../lib/stats.js';
+import { bodyWeightConfig, consistencyConfig, durationConfig, radarConfig, strengthConfig } from '../lib/chartConfigs.js';
 import { formatDate, formatDuration, lengthUnit, timeAgo, weightUnit } from '../lib/format.js';
 import Icon from '../components/Icon.jsx';
 import ChartCanvas from '../components/ChartCanvas.jsx';
+import NumField from '../components/NumField.jsx';
+import { PageHeader, Panel, SectionTitle } from '../components/ui.jsx';
+import { MONO } from '../theme/theme.js';
 
 const today = () => new Date().toISOString().split('T')[0];
 
-function Tabs({ options, value, onChange, cls, btnCls }) {
+function Toggle({ options, value, onChange, ...rest }) {
   return (
-    <div className={cls}>
-      {options.map(o => (
-        <button key={o} className={`${btnCls} ${value === o ? 'active' : ''}`} onClick={() => onChange(o)}>{o}</button>
-      ))}
-    </div>
+    <ToggleButtonGroup exclusive size="small" value={value} onChange={(_, v) => v && onChange(v)} sx={{ overflowX: 'auto', maxWidth: '100%' }} {...rest}>
+      {options.map(o => {
+        const [k, label] = Array.isArray(o) ? o : [o, o];
+        return <ToggleButton key={k} value={k} sx={{ minHeight: 40, fontFamily: MONO }}>{label}</ToggleButton>;
+      })}
+    </ToggleButtonGroup>
   );
 }
+
+const METRICS = {
+  weight: [['weight', 'Weight'], ['volume', 'Volume'], ['reps', 'Reps'], ['sets', 'Sets']],
+  reps: [['reps', 'Reps'], ['sets', 'Sets']],
+  band: [['weight', 'Band'], ['reps', 'Reps'], ['sets', 'Sets']],
+  time: [['duration', 'Seconds'], ['sets', 'Sets']]
+};
 
 function Strength({ sessions, unit }) {
   const exercises = getLoggedExercises(sessions);
   const [exerciseId, setExerciseId] = useState('');
   const [range, setRange] = useState('1M');
-  const [metric, setMetric] = useState('weight');
+  const [chosenMetric, setMetric] = useState('weight');
+  const tracking = exerciseId ? getTracking(getExerciseById(exerciseId)) : 'weight';
+  const metrics = METRICS[tracking];
+  const metric = metrics.some(([k]) => k === chosenMetric) ? chosenMetric : metrics[0][0];
   const history = exerciseId ? getPRHistory(sessions, exerciseId).reverse() : [];
 
-  return (
-    <div className="section">
-      <h2 className="section-title"><Icon name="dumbbell" />Strength progress</h2>
-      <div className="flex items-center gap-lg mb-xl" style={{ flexWrap: 'wrap' }}>
-        <div className="form-group" style={{ marginBottom: 0, minWidth: 200 }}>
-          <select className="form-select" aria-label="Exercise" value={exerciseId} onChange={e => setExerciseId(e.target.value)}>
-            <option value="">Select exercise</option>
-            {exercises.map(ex => <option key={ex.id} value={ex.id}>{ex.name}</option>)}
-          </select>
-        </div>
-        <Tabs cls="time-range-tabs" btnCls="time-range-btn" options={['1W', '1M', '2M', '3M', '6M', '1Y']} value={range} onChange={setRange} />
-        <div className="metric-toggle">
-          {[['weight', 'Weight'], ['volume', 'Volume'], ['reps', 'Reps'], ['sets', 'Sets']].map(([k, label]) => (
-            <button key={k} className={`metric-btn ${metric === k ? 'active' : ''}`} onClick={() => setMetric(k)}>{label}</button>
-          ))}
-        </div>
-      </div>
-      <div className="card-static">
-        <ChartCanvas height={300} deps={[sessions, exerciseId, range, metric, unit]}
-          build={(c) => exerciseId ? strengthConfig(c, sessions, exerciseId, range, metric, unit) : null} />
-      </div>
+  const cols = {
+    weight: [['Reps', h => h.reps], ['Weight', h => `${h.weight} ${unit}`], ['Volume', h => h.volume]],
+    reps: [['Reps', h => h.reps], ['Sets', h => h.sets]],
+    band: [['Reps', h => h.reps], ['Band', h => bandLabel(h.weight)]],
+    time: [['Seconds', h => h.duration], ['Sets', h => h.sets]]
+  }[tracking];
 
-      <div className="card-static mt-xl">
-        <div className="card-header"><h3 className="card-title">PR history</h3></div>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="pr-table">
-            <thead><tr><th>Date</th><th>Reps</th><th>Weight</th><th>Volume</th></tr></thead>
-            <tbody>
+  return (
+    <>
+      <SectionTitle icon="dumbbell">Strength progress</SectionTitle>
+      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
+        <TextField select label="Exercise" value={exerciseId} onChange={e => setExerciseId(e.target.value)} sx={{ minWidth: 220 }}
+          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+          <MenuItem value=""><em>Select exercise</em></MenuItem>
+          {exercises.map(ex => <MenuItem key={ex.id} value={ex.id}>{ex.name}</MenuItem>)}
+        </TextField>
+        <Toggle options={['1W', '1M', '2M', '3M', '6M', '1Y']} value={range} onChange={setRange} />
+        <Toggle options={metrics} value={metric} onChange={setMetric} />
+      </Box>
+      <Panel>
+        <ChartCanvas height={300} deps={[sessions, exerciseId, range, metric, unit]}
+          build={(c) => exerciseId ? strengthConfig(c, sessions, exerciseId, range, metric, unit, tracking) : null} />
+      </Panel>
+
+      <Panel title="PR history" sx={{ mt: 2 }}>
+        <Box sx={{ overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 360 }}>
+            <TableHead><TableRow><TableCell>Date</TableCell>{cols.map(([l]) => <TableCell key={l}>{l}</TableCell>)}</TableRow></TableHead>
+            <TableBody>
               {history.length === 0 ? (
-                <tr><td colSpan="4" style={{ textAlign: 'center', color: 'var(--text-tertiary)', padding: 'var(--space-2xl)' }}>
+                <TableRow><TableCell colSpan={cols.length + 1} align="center" sx={{ color: 'text.secondary', py: 4 }}>
                   {exerciseId ? 'No history for this exercise.' : 'Select an exercise to view PR history'}
-                </td></tr>
+                </TableCell></TableRow>
               ) : history.map((h, i) => (
-                <tr key={i} className={h.isPR ? 'pr-row' : ''}>
-                  <td className="text-xs">{formatDate(h.date)}</td>
-                  <td className="mono">{h.reps}</td>
-                  <td className="mono">{h.weight} <span className="text-xs text-secondary">{unit}</span></td>
-                  <td className="mono">{h.volume}</td>
-                </tr>
+                <TableRow key={i} sx={h.isPR ? { bgcolor: 'color-mix(in srgb, var(--accent) 12%, transparent)' } : undefined}>
+                  <TableCell sx={{ fontSize: 12 }}>{formatDate(h.date)}</TableCell>
+                  {cols.map(([l, get]) => <TableCell key={l} sx={{ fontFamily: MONO }}>{get(h)}</TableCell>)}
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+            </TableBody>
+          </Table>
+        </Box>
+      </Panel>
+    </>
+  );
+}
+
+function Stat({ label, value }) {
+  return (
+    <Panel sx={{ height: '100%' }}>
+      <Typography variant="body2" color="text.secondary">{label}</Typography>
+      <Typography sx={{ fontFamily: MONO, fontSize: 30, fontWeight: 500 }}>{value}</Typography>
+    </Panel>
   );
 }
 
 function Consistency({ sessions }) {
   const totalSeconds = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
   return (
-    <div className="section">
-      <h2 className="section-title"><Icon name="calendar" />Workout consistency</h2>
-      <div className="two-col">
-        <div className="card-static">
-          <div className="card-header"><h3 className="card-title">Sessions per week</h3></div>
-          <ChartCanvas height={250} deps={[sessions]} build={(c) => consistencyConfig(c, sessions)} />
-        </div>
-        <div className="card-static">
-          <div className="card-header"><h3 className="card-title">Avg duration trend</h3></div>
-          <ChartCanvas height={250} deps={[sessions]} build={(c) => durationConfig(c, sessions)} />
-        </div>
-      </div>
-      <div className="stats-grid mt-xl">
-        <div className="stat-card"><div className="stat-value">{calculateStreak(sessions)}</div><div className="stat-label">Current streak</div></div>
-        <div className="stat-card"><div className="stat-value">{calculateLongestStreak(sessions)}</div><div className="stat-label">Longest streak</div></div>
-        <div className="stat-card"><div className="stat-value">{sessions.length}</div><div className="stat-label">Total workouts</div></div>
-        <div className="stat-card"><div className="stat-value">{formatDuration(totalSeconds)}</div><div className="stat-label">Total time</div></div>
-      </div>
-    </div>
+    <>
+      <SectionTitle icon="calendar">Workout consistency</SectionTitle>
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, md: 6 }}><Panel title="Sessions per week"><ChartCanvas height={250} deps={[sessions]} build={(c) => consistencyConfig(c, sessions)} /></Panel></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><Panel title="Avg duration trend"><ChartCanvas height={250} deps={[sessions]} build={(c) => durationConfig(c, sessions)} /></Panel></Grid>
+        <Grid size={{ xs: 6, md: 3 }}><Stat label="Current streak" value={calculateStreak(sessions)} /></Grid>
+        <Grid size={{ xs: 6, md: 3 }}><Stat label="Longest streak" value={calculateLongestStreak(sessions)} /></Grid>
+        <Grid size={{ xs: 6, md: 3 }}><Stat label="Total workouts" value={sessions.length} /></Grid>
+        <Grid size={{ xs: 6, md: 3 }}><Stat label="Total time" value={formatDuration(totalSeconds)} /></Grid>
+      </Grid>
+    </>
   );
 }
 
 function Focus({ sessions }) {
   const [range, setRange] = useState('1M');
   return (
-    <div className="section">
-      <h2 className="section-title"><Icon name="target" />Muscle group focus</h2>
-      <div className="card-static">
-        <div className="flex items-center justify-between mb-xl">
-          <Tabs cls="time-range-tabs" btnCls="time-range-btn" options={['1W', '1M', '3M', '6M']} value={range} onChange={setRange} />
-        </div>
-        <ChartCanvas height={350} style={{ maxWidth: 500, margin: '0 auto' }} deps={[sessions, range]}
-          build={(c) => radarConfig(c, sessions, range)} />
-      </div>
-    </div>
+    <>
+      <SectionTitle icon="target">Muscle group focus</SectionTitle>
+      <Panel>
+        <Toggle options={['1W', '1M', '3M', '6M']} value={range} onChange={setRange} />
+        <ChartCanvas height={350} style={{ maxWidth: 500, margin: '16px auto 0' }} deps={[sessions, range]} build={(c) => radarConfig(c, sessions, range)} />
+      </Panel>
+    </>
   );
 }
 
@@ -135,12 +157,8 @@ function Body({ progress, settings }) {
     const weight = parseFloat(form.weight);
     if (!form.date || isNaN(weight)) { showToast('Date and weight are required', 'warning'); return; }
     saveBodyEntry({
-      id: generateId(),
-      date: new Date(form.date).toISOString(),
-      weight,
-      bodyFat: n('bodyFat'),
-      bmi: n('bmi'),
-      notes: form.notes || '',
+      id: generateId(), date: new Date(form.date).toISOString(), weight,
+      bodyFat: n('bodyFat'), bmi: n('bmi'), notes: form.notes || '',
       measurements: { chest: n('chest'), waist: n('waist'), hips: n('hips'), arms: n('arms'), thighs: n('thighs') }
     });
     showToast('Measurement saved', 'success');
@@ -150,65 +168,62 @@ function Body({ progress, settings }) {
   const first = progress[0];
   const last = progress[progress.length - 1];
   const diff = first && last ? last.weight - first.weight : 0;
+  const fields = [
+    ['weight', 'Weight', unit], ['bodyFat', 'Body fat', '%'], ['bmi', 'BMI', ''],
+    ['chest', 'Chest', len], ['waist', 'Waist', len], ['hips', 'Hips', len], ['arms', 'Arms', len], ['thighs', 'Thighs', len]
+  ];
 
   return (
-    <div className="section">
-      <h2 className="section-title"><Icon name="ruler" />Body progress</h2>
-      <div className="card-static mb-xl">
-        <div className="card-header"><h3 className="card-title">Log measurement</h3></div>
-        <form className="body-progress-form" onSubmit={submit}>
-          <div className="form-group"><label className="form-label" htmlFor="bp-date">Date</label>
-            <input id="bp-date" type="date" className="form-input form-input-sm" {...field('date')} /></div>
-          <div className="form-group"><label className="form-label" htmlFor="bp-weight">Weight</label>
-            <input id="bp-weight" type="number" step="0.1" className="form-input form-input-sm" placeholder={unit} {...field('weight')} /></div>
-          <div className="form-group"><label className="form-label" htmlFor="bp-bodyfat">Body fat %</label>
-            <input id="bp-bodyfat" type="number" step="0.1" className="form-input form-input-sm" placeholder="%" {...field('bodyFat')} /></div>
-          <div className="form-group"><label className="form-label" htmlFor="bp-bmi">BMI</label>
-            <input id="bp-bmi" type="number" step="0.1" className="form-input form-input-sm" placeholder="BMI" {...field('bmi')} /></div>
-          {[['chest', 'Chest'], ['waist', 'Waist'], ['hips', 'Hips'], ['arms', 'Arms'], ['thighs', 'Thighs']].map(([k, label]) => (
-            <div className="form-group" key={k}><label className="form-label" htmlFor={`bp-${k}`}>{label}</label>
-              <input id={`bp-${k}`} type="number" step="0.1" className="form-input form-input-sm" placeholder={len} {...field(k)} /></div>
-          ))}
-          <div className="form-group"><label className="form-label" htmlFor="bp-notes">Notes</label>
-            <input id="bp-notes" type="text" className="form-input form-input-sm" placeholder="Notes" {...field('notes')} /></div>
-          <div className="form-group" style={{ justifyContent: 'flex-end' }}>
-            <button type="submit" className="btn btn-primary btn-sm"><Icon name="plus" /> Save</button>
-          </div>
-        </form>
-      </div>
+    <>
+      <SectionTitle icon="ruler">Body progress</SectionTitle>
+      <Panel title="Log measurement" sx={{ mb: 2 }}>
+        <Box component="form" onSubmit={submit}>
+          <Grid container spacing={1.5}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <TextField fullWidth type="date" label="Date" slotProps={{ inputLabel: { shrink: true } }} {...field('date')} />
+            </Grid>
+            {fields.map(([k, label, suffix]) => (
+              <Grid key={k} size={{ xs: 6, sm: 3, md: 3 }}>
+                <NumField fullWidth center={false} label={label} step={0.1} placeholder={suffix} {...field(k)}
+                  slotProps={suffix ? { input: { endAdornment: <Typography variant="caption" color="text.secondary">{suffix}</Typography> }, htmlInput: { step: 0.1, inputMode: 'decimal' } } : undefined} />
+              </Grid>
+            ))}
+            <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Notes" {...field('notes')} /></Grid>
+            <Grid size={{ xs: 12, md: 6 }} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="submit" variant="contained" startIcon={<Icon name="plus" />}>Save</Button>
+            </Grid>
+          </Grid>
+        </Box>
+      </Panel>
 
-      <div className="two-col">
-        <div className="card-static">
-          <div className="card-header"><h3 className="card-title">Weight over time</h3></div>
-          <ChartCanvas height={250} deps={[progress, unit]} build={(c) => bodyWeightConfig(c, progress, unit)} />
-        </div>
-        <div className="card-static">
-          <div className="card-header"><h3 className="card-title">Summary</h3></div>
-          <div style={{ padding: 'var(--space-lg) 0' }}>
-            {progress.length === 0 && <p className="text-secondary text-sm">No data recorded yet. Add your first measurement above.</p>}
-            {progress.length === 1 && <p className="text-secondary text-sm">Add one more measurement to see your change.</p>}
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Panel title="Weight over time"><ChartCanvas height={250} deps={[progress, unit]} build={(c) => bodyWeightConfig(c, progress, unit)} /></Panel>
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Panel title="Summary" sx={{ height: '100%' }}>
+            {progress.length === 0 && <Typography variant="body2" color="text.secondary">No data recorded yet. Add your first measurement above.</Typography>}
+            {progress.length === 1 && <Typography variant="body2" color="text.secondary">Add one more measurement to see your change.</Typography>}
             {progress.length >= 2 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-                <div className="flex items-center justify-between">
-                  <span className="text-secondary text-sm">Starting weight</span>
-                  <span className="font-mono font-semibold">{first.weight} <span className="text-xs">{unit}</span></span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-secondary text-sm">Current weight</span>
-                  <span className="font-mono font-semibold">{last.weight} <span className="text-xs">{unit}</span></span>
-                </div>
-                <div className="flex items-center justify-between pt-md" style={{ borderTop: '1px solid var(--border-color)' }}>
-                  <span className="font-semibold">Total change</span>
-                  <span className="font-mono font-semibold" style={{ color: diff < 0 ? 'var(--color-success)' : 'var(--text-secondary)', fontSize: 'var(--text-lg)' }}>
-                    {diff > 0 ? '+' : ''}{diff.toFixed(1)} <span className="text-xs">{unit}</span>
-                  </span>
-                </div>
-              </div>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                {[['Starting weight', first.weight], ['Current weight', last.weight]].map(([k, v]) => (
+                  <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Typography color="text.secondary" variant="body2">{k}</Typography>
+                    <Typography sx={{ fontFamily: MONO, fontWeight: 600 }}>{v} {unit}</Typography>
+                  </Box>
+                ))}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
+                  <Typography sx={{ fontWeight: 600 }}>Total change</Typography>
+                  <Typography sx={{ fontFamily: MONO, fontWeight: 600, fontSize: 18, color: diff < 0 ? 'success.main' : 'text.secondary' }}>
+                    {diff > 0 ? '+' : ''}{diff.toFixed(1)} {unit}
+                  </Typography>
+                </Box>
+              </Box>
             )}
-          </div>
-        </div>
-      </div>
-    </div>
+          </Panel>
+        </Grid>
+      </Grid>
+    </>
   );
 }
 
@@ -219,37 +234,40 @@ function Records({ sessions, unit }) {
     if (sort === 'category') return a.muscleGroup.localeCompare(b.muscleGroup);
     return new Date(b.date) - new Date(a.date);
   });
+  const Val = ({ label, children }) => (
+    <Box><Typography variant="caption" color="text.secondary">{label}</Typography><Typography sx={{ fontFamily: MONO, fontSize: 22, fontWeight: 500 }}>{children}</Typography></Box>
+  );
 
   return (
-    <div className="section">
-      <h2 className="section-title"><Icon name="trophy" />Personal records</h2>
-      <div className="flex items-center gap-md mb-xl">
-        <label className="form-label text-sm" style={{ margin: 0 }} htmlFor="pr-sort">Sort by</label>
-        <select id="pr-sort" className="form-select form-input-sm" style={{ width: 'auto' }} value={sort} onChange={e => setSort(e.target.value)}>
-          <option value="recent">Recent PR</option>
-          <option value="name">Exercise name</option>
-          <option value="category">Category</option>
-        </select>
-      </div>
-      <div className="pr-grid">
-        {prs.length === 0 ? (
-          <div className="empty-state" style={{ gridColumn: '1/-1' }}><p className="text-secondary text-sm">No PRs recorded yet.</p></div>
-        ) : prs.map(pr => (
-          <div key={pr.exerciseId} className={`pr-card ${pr.isRecent ? 'new-pr' : ''}`}>
-            <div className="pr-card-name">{pr.name}</div>
-            <div className="pr-card-stats">
-              <div className="pr-card-stat"><span className="label">Best weight</span>
-                <span className="value">{pr.bestWeight} <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontWeight: 'normal' }}>{unit}</span></span></div>
-              <div className="pr-card-stat"><span className="label">Best reps</span><span className="value">{pr.bestReps}</span></div>
-            </div>
-            <div className="flex items-center justify-between mt-md">
-              <div className="pr-card-date">{timeAgo(pr.date)}</div>
-              {pr.isRecent && <span className="badge badge-pr"><Icon name="trophy" />Recent PR</span>}
-            </div>
-          </div>
+    <>
+      <SectionTitle icon="trophy">Personal records</SectionTitle>
+      <TextField select label="Sort by" value={sort} onChange={e => setSort(e.target.value)} sx={{ mb: 2, minWidth: 180 }}>
+        <MenuItem value="recent">Recent PR</MenuItem><MenuItem value="name">Exercise name</MenuItem><MenuItem value="category">Category</MenuItem>
+      </TextField>
+      <Grid container spacing={2}>
+        {prs.length === 0 && <Grid size={12}><Typography color="text.secondary" variant="body2">No PRs recorded yet.</Typography></Grid>}
+        {prs.map(pr => (
+          <Grid key={pr.exerciseId} size={{ xs: 12, sm: 6, md: 4 }}>
+            <Panel sx={{ borderColor: pr.isRecent ? 'primary.main' : 'divider' }}>
+              <Typography variant="h5" sx={{ mb: 1.5 }}>{pr.name}</Typography>
+              <Box sx={{ display: 'flex', gap: 4 }}>
+                {pr.tracking === 'time' ? <Val label="Best time">{pr.bestDuration} s</Val> : (
+                  <>
+                    {pr.tracking === 'band' ? <Val label="Best band">{bandLabel(pr.bestWeight)}</Val>
+                      : (pr.tracking === 'weight' || pr.bestWeight > 0) && <Val label="Best weight">{pr.bestWeight} {unit}</Val>}
+                    <Val label="Best reps">{pr.bestReps}</Val>
+                  </>
+                )}
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1.5 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>{timeAgo(pr.date)}</Typography>
+                {pr.isRecent && <Chip size="small" color="primary" icon={<Icon name="trophy" size={14} />} label="Recent PR" />}
+              </Box>
+            </Panel>
+          </Grid>
         ))}
-      </div>
-    </div>
+      </Grid>
+    </>
   );
 }
 
@@ -257,13 +275,13 @@ export default function Progress() {
   const { sessions, bodyProgress, settings } = useData();
   const unit = weightUnit(settings);
   return (
-    <section id="page-progress" className="page-view active">
-      <div className="page-header"><h1 className="page-title">Progress</h1></div>
+    <Box id="page-progress">
+      <PageHeader title="Progress" />
       <Strength sessions={sessions} unit={unit} />
       <Consistency sessions={sessions} />
       <Focus sessions={sessions} />
       <Body progress={bodyProgress} settings={settings} />
       <Records sessions={sessions} unit={unit} />
-    </section>
+    </Box>
   );
 }

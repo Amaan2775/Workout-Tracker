@@ -35,11 +35,45 @@ export const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
 
 export const EQUIPMENT_LIST = [
   'Bodyweight',
-  'Dumbbells',
   'Resistance Band',
+  'Dumbbells',
+  'Kettlebell',
+  'Barbell',
   'Pull-up Bar',
-  'Kettlebell'
+  'Other'
 ];
+
+// How an exercise is logged:
+//   weight = reps + load, reps = reps (+ optional added load), band = reps + band level, time = seconds
+export const TRACKING_TYPES = [
+  { value: 'weight', label: 'Reps and weight' },
+  { value: 'reps', label: 'Reps only (bodyweight)' },
+  { value: 'band', label: 'Reps and band level' },
+  { value: 'time', label: 'Time' }
+];
+
+// Band levels are stored in the set's `weight` field as 1-5, so PRs and charts work unchanged
+export const BAND_LEVELS = [
+  { value: 1, label: 'Extra light' },
+  { value: 2, label: 'Light' },
+  { value: 3, label: 'Medium' },
+  { value: 4, label: 'Heavy' },
+  { value: 5, label: 'Extra heavy' }
+];
+
+export function bandLabel(level) {
+  const found = BAND_LEVELS.find(b => b.value === level);
+  return found ? found.label : '—';
+}
+
+export function getTracking(ex) {
+  if (!ex) return 'weight';
+  if (ex.tracking) return ex.tracking;
+  if (ex.timeBased) return 'time';
+  if (ex.equipment === 'Resistance Band') return 'band';
+  if (ex.equipment === 'Bodyweight' || ex.equipment === 'Pull-up Bar') return 'reps';
+  return 'weight';
+}
 
 export const DEFAULT_EXERCISES = [
   // ===== CHEST =====
@@ -682,6 +716,316 @@ export const DEFAULT_EXERCISES = [
       'Jump lightly on the balls of your feet.',
       'Keep jumps small and fast.',
       'Stay light on your feet and keep a steady rhythm.'
+    ]
+  },
+  {
+    id: 'ex-band-001',
+    name: 'Band Chest Press',
+    muscleGroup: 'Chest',
+    secondaryMuscles: ['Shoulders', 'Arms'],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Press a band forward from chest height, anchored behind you.',
+    instructions: [
+      'Anchor the band behind you at chest height and hold both ends.',
+      'Stand in a split stance with hands at chest level.',
+      'Press forward until your arms are straight.',
+      'Return slowly, keeping tension on the band.'
+    ]
+  },
+  {
+    id: 'ex-band-002',
+    name: 'Band Chest Fly',
+    muscleGroup: 'Chest',
+    secondaryMuscles: ['Shoulders'],
+    difficulty: 'Intermediate',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Open and close your arms against band tension to isolate the chest.',
+    instructions: [
+      'Anchor the band behind you at chest height.',
+      'With slightly bent elbows, open your arms wide.',
+      'Bring your hands together in front of your chest.',
+      'Control the return.'
+    ]
+  },
+  {
+    id: 'ex-band-003',
+    name: 'Band Pull-Apart',
+    muscleGroup: 'Back',
+    secondaryMuscles: ['Shoulders'],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Pull a band apart at chest height to train the upper back and rear delts.',
+    instructions: [
+      'Hold the band at shoulder width with straight arms.',
+      'Pull the band apart until it touches your chest.',
+      'Squeeze your shoulder blades together.',
+      'Return slowly.'
+    ]
+  },
+  {
+    id: 'ex-band-004',
+    name: 'Band Row',
+    muscleGroup: 'Back',
+    secondaryMuscles: ['Arms'],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Seated or standing row with a band anchored in front of you.',
+    instructions: [
+      'Anchor the band at waist height in front of you.',
+      'Hold both ends with arms extended.',
+      'Pull your elbows back, squeezing your shoulder blades.',
+      'Extend your arms slowly.'
+    ]
+  },
+  {
+    id: 'ex-band-005',
+    name: 'Band Lat Pulldown',
+    muscleGroup: 'Back',
+    secondaryMuscles: ['Arms'],
+    difficulty: 'Intermediate',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Pull a high-anchored band down to your chest to train the lats.',
+    instructions: [
+      'Anchor the band overhead.',
+      'Kneel or stand and grip the band with arms up.',
+      'Pull your elbows down to your sides.',
+      'Return with control.'
+    ]
+  },
+  {
+    id: 'ex-band-006',
+    name: 'Band Overhead Press',
+    muscleGroup: 'Shoulders',
+    secondaryMuscles: ['Arms'],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Stand on a band and press it overhead.',
+    instructions: [
+      'Stand on the band with feet shoulder-width apart.',
+      'Hold the ends at shoulder height.',
+      'Press overhead until your arms are straight.',
+      'Lower back to your shoulders.'
+    ]
+  },
+  {
+    id: 'ex-band-007',
+    name: 'Band Lateral Raise',
+    muscleGroup: 'Shoulders',
+    secondaryMuscles: [],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Raise your arms to the sides against band tension.',
+    instructions: [
+      'Stand on the band, holding the ends at your sides.',
+      'Raise your arms out to shoulder height.',
+      'Pause, then lower slowly.'
+    ]
+  },
+  {
+    id: 'ex-band-008',
+    name: 'Band Face Pull',
+    muscleGroup: 'Shoulders',
+    secondaryMuscles: ['Back'],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Pull a band toward your face to train the rear delts and upper back.',
+    instructions: [
+      'Anchor the band at face height.',
+      'Pull the ends toward your face, elbows high.',
+      'Squeeze your shoulder blades.',
+      'Return slowly.'
+    ]
+  },
+  {
+    id: 'ex-band-009',
+    name: 'Band Bicep Curl',
+    muscleGroup: 'Arms',
+    secondaryMuscles: [],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Curl a band while standing on it.',
+    instructions: [
+      'Stand on the band, holding the ends with palms forward.',
+      'Curl your hands to your shoulders.',
+      'Lower slowly, keeping elbows by your sides.'
+    ]
+  },
+  {
+    id: 'ex-band-010',
+    name: 'Band Tricep Pushdown',
+    muscleGroup: 'Arms',
+    secondaryMuscles: [],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Push a high-anchored band down to train the triceps.',
+    instructions: [
+      'Anchor the band above head height.',
+      'Hold the ends with elbows by your sides.',
+      'Extend your arms down fully.',
+      'Return with control.'
+    ]
+  },
+  {
+    id: 'ex-band-011',
+    name: 'Banded Squat',
+    muscleGroup: 'Legs',
+    secondaryMuscles: ['Core'],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Squat with a band around the thighs or under your feet.',
+    instructions: [
+      'Place the band above your knees or under your feet.',
+      'Lower into a squat, pushing your knees out.',
+      'Drive through your heels to stand.'
+    ]
+  },
+  {
+    id: 'ex-band-012',
+    name: 'Banded Glute Bridge',
+    muscleGroup: 'Legs',
+    secondaryMuscles: ['Core'],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Glute bridge with a band above the knees.',
+    instructions: [
+      'Lie on your back with a band above your knees.',
+      'Drive your hips up, pushing your knees out.',
+      'Squeeze at the top, then lower slowly.'
+    ]
+  },
+  {
+    id: 'ex-band-013',
+    name: 'Banded Lateral Walk',
+    muscleGroup: 'Legs',
+    secondaryMuscles: [],
+    difficulty: 'Beginner',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Side steps with a band around the thighs or ankles.',
+    instructions: [
+      'Place the band above your knees and sit into a quarter squat.',
+      'Step sideways, keeping tension on the band.',
+      'Take equal steps each way.'
+    ]
+  },
+  {
+    id: 'ex-band-014',
+    name: 'Band Pallof Press',
+    muscleGroup: 'Core',
+    secondaryMuscles: ['Shoulders'],
+    difficulty: 'Intermediate',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Resist rotation while pressing a band away from your chest.',
+    instructions: [
+      'Anchor the band at chest height beside you.',
+      'Hold it at your chest and step away for tension.',
+      'Press straight out, resisting the pull.',
+      'Return to your chest.'
+    ]
+  },
+  {
+    id: 'ex-band-015',
+    name: 'Band Woodchop',
+    muscleGroup: 'Core',
+    secondaryMuscles: ['Shoulders'],
+    difficulty: 'Intermediate',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Rotate and pull a band diagonally across your body.',
+    instructions: [
+      'Anchor the band high on one side.',
+      'Pull it diagonally across your body to the opposite hip.',
+      'Rotate through your torso, then return slowly.'
+    ]
+  },
+  {
+    id: 'ex-band-016',
+    name: 'Band Pull-Through',
+    muscleGroup: 'Legs',
+    secondaryMuscles: ['Back'],
+    difficulty: 'Intermediate',
+    equipment: 'Resistance Band',
+    timeBased: false,
+    description: 'Hip hinge with a low-anchored band behind you.',
+    instructions: [
+      'Anchor the band low and face away from it.',
+      'Hold it between your legs and hinge at the hips.',
+      'Drive your hips forward to stand tall.'
+    ]
+  },
+  {
+    id: 'ex-barbell-001',
+    name: 'Barbell Bench Press',
+    muscleGroup: 'Chest',
+    secondaryMuscles: ['Shoulders', 'Arms'],
+    difficulty: 'Intermediate',
+    equipment: 'Barbell',
+    timeBased: false,
+    description: 'Press a barbell from your chest while lying on a bench.',
+    instructions: [
+      'Lie on the bench with eyes under the bar.',
+      'Lower the bar to your chest.',
+      'Press up until your arms are straight.'
+    ]
+  },
+  {
+    id: 'ex-barbell-002',
+    name: 'Barbell Back Squat',
+    muscleGroup: 'Legs',
+    secondaryMuscles: ['Core'],
+    difficulty: 'Intermediate',
+    equipment: 'Barbell',
+    timeBased: false,
+    description: 'Squat with a barbell on your upper back.',
+    instructions: [
+      'Set the bar on your upper back.',
+      'Squat until your thighs are parallel.',
+      'Drive up through your heels.'
+    ]
+  },
+  {
+    id: 'ex-barbell-003',
+    name: 'Barbell Deadlift',
+    muscleGroup: 'Back',
+    secondaryMuscles: ['Legs'],
+    difficulty: 'Advanced',
+    equipment: 'Barbell',
+    timeBased: false,
+    description: 'Lift a barbell from the floor to standing.',
+    instructions: [
+      'Stand with the bar over mid-foot.',
+      'Hinge down and grip the bar.',
+      'Drive through the floor to stand tall.',
+      'Lower with control.'
+    ]
+  },
+  {
+    id: 'ex-barbell-004',
+    name: 'Barbell Overhead Press',
+    muscleGroup: 'Shoulders',
+    secondaryMuscles: ['Arms'],
+    difficulty: 'Intermediate',
+    equipment: 'Barbell',
+    timeBased: false,
+    description: 'Press a barbell overhead from shoulder height.',
+    instructions: [
+      'Hold the bar at shoulder height.',
+      'Press overhead, moving your head through.',
+      'Lower to your shoulders.'
     ]
   }
 ];

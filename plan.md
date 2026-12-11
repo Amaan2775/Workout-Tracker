@@ -9,6 +9,60 @@ Track of features to add and things to improve. Tick boxes as work lands.
 - [x] Migrate frontend to React + Vite
 - [ ] Commit and push the migration (`git add -A`, commit, push)
 
+## Every kind of workout
+
+- [x] Tracking types per exercise: reps and weight, reps only, reps and band level, time
+- [x] 16 resistance band exercises and 4 barbell lifts; Barbell and Other equipment filters
+- [x] Band level (Extra light to Extra heavy) in sessions, PRs, charts and history
+- [x] Time-based PRs (longest hold) and a seconds chart
+- [x] Custom exercises choose how they are logged
+- [x] Weights and band level prefill from the last session
+- [ ] Distance and pace tracking for running, cycling, swimming
+- [ ] Yoga, mobility and stretching library
+- [ ] More equipment: machines, cables, kettlebell, TRX, medicine ball
+- [ ] Mixed-unit exercises (assisted pull-ups, negative reps)
+- [ ] Sport and class sessions logged without sets (duration plus notes)
+- [ ] Routine categories beyond Push/Pull/Legs (Bands, Yoga, Running)
+
+## Profile (no login)
+
+- [x] Decision: no accounts. One local profile per device, stored in localStorage and included in JSON backup
+- [x] Profile page: name, goal, weekly target, height, birth year, target weight
+- [x] Stats from local history: weekly target progress, BMI, progress toward target weight, streaks, PRs, time, volume, most trained muscle
+- [x] Backup nudge on Dashboard and Profile after 14 days (or never)
+- [ ] Auto-export to a user-chosen file (File System Access API) where supported
+- [ ] Optional sync later: pair by QR, or bring-your-own backend
+- [ ] Profile photo from the camera or gallery (stored locally)
+
+## Material UI
+
+- [x] Move the UI to MUI with the Bordeaux and Oat palettes
+- [x] Material icons, drawer plus bottom navigation, dialogs as full-screen sheets on phones
+- [x] Remove the old glass stylesheet
+- [ ] Pass over Oat contrast (text on tomato) and focus rings
+- [ ] Trim bundle size (MUI adds weight; lazy-load pages)
+
+## Android (no store)
+
+- [ ] Add Capacitor and the `android/` project
+- [ ] GitHub Actions workflow: build a signed APK on tagged releases and attach it to GitHub Releases
+- [ ] README install steps (sideloading)
+- [ ] Notifications, haptics, keep-awake, background rest timer
+- [ ] Optional self-hosted or bring-your-own-key sync
+
+## Mobile
+
+- [x] No horizontal scroll at 320, 360 and 390 px on every page
+- [x] 44 px touch targets and 16 px inputs (no iOS zoom on focus)
+- [x] Safe-area padding for the bottom nav and toasts (notch phones)
+- [x] Live session rows fit a phone: set, reps, load, done
+- [x] Modals sit above the bottom nav
+- [ ] Test on a real phone (iOS Safari and Android Chrome)
+- [ ] Show "Prev" values on mobile (hidden now to keep inputs wide)
+- [ ] Swipe between tabs, pull-to-refresh, haptics on set complete
+- [ ] Landscape and tablet layouts
+- [ ] Fix "1 exercises" plural on the dashboard
+
 ## Suggested first picks
 
 - [ ] Session history list with edit and delete

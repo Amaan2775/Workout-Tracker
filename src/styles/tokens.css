@@ -1,0 +1,52 @@
+/* Design tokens that non-MUI code reads (Chart.js, muscle dots, theme reveal).
+   MUI components take their colors from src/theme/theme.js; keep the two in sync. */
+:root, [data-theme="bordeaux"] {
+  color-scheme: dark;
+  --bg-primary: #4A1824;
+  --bg-tertiary: #5C2431;
+  --text-primary: #F5ECEE;
+  --text-secondary: #D8C7CB;
+  --border-color: rgba(245, 236, 238, 0.16);
+  --accent: #D4FF1A;
+  --chart-accent: #D4FF1A;
+  --chart-ink: #D8C7CB;
+  --chart-surface: #5A2230;
+  --chart-grid: rgba(245, 236, 238, 0.14);
+  --chart-text: #D8C7CB;
+  --chart-tip-bg: #3A1019;
+  --chart-tip-text: #F5ECEE;
+}
+[data-theme="oat"] {
+  color-scheme: light;
+  --bg-primary: #EEE5DA;
+  --bg-tertiary: #E5DACC;
+  --text-primary: #14281F;
+  --text-secondary: #1D4A35;
+  --border-color: rgba(29, 74, 53, 0.16);
+  --accent: #F2462E;
+  --chart-accent: #F2462E;
+  --chart-ink: #1D4A35;
+  --chart-surface: #F7F1E8;
+  --chart-grid: rgba(29, 74, 53, 0.14);
+  --chart-text: #1D4A35;
+  --chart-tip-bg: #14281F;
+  --chart-tip-text: #F7F1E8;
+}
+:root {
+  --m-chest: #D9694F; --m-back: #5E8FD6; --m-shoulders: #C9A23F; --m-arms: #A57BD3;
+  --m-legs: #4FAF8A; --m-core: #D98AA0; --m-cardio: #5CB6C4;
+}
+
+/* Theme switch: circular reveal (View Transitions API) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; animation: theme-reveal 560ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes theme-reveal {
+  from { clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to   { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+html, body, #root { min-height: 100%; }
+body { margin: 0; -webkit-text-size-adjust: 100%; overflow-x: hidden; }

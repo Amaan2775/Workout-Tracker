@@ -1,23 +1,60 @@
-import {
-  House, ClipboardList, BookOpen, ChartColumn, Settings, Sun, Moon, Plus, Pencil, Copy, Trash2, X,
-  Check, CircleCheck, Layers, Clock, GripVertical, Search, Eye, Timer, Shield, Triangle, Footprints,
-  Target, HeartPulse, Calendar, Ruler, Download, Upload, FileText, SkipForward, CircleAlert, Info,
-  TriangleAlert, CircleHelp, Dumbbell, Play, Flame, Trophy
-} from 'lucide-react';
+import HomeRounded from '@mui/icons-material/HomeRounded';
+import AssignmentRounded from '@mui/icons-material/AssignmentRounded';
+import MenuBookRounded from '@mui/icons-material/MenuBookRounded';
+import BarChartRounded from '@mui/icons-material/BarChartRounded';
+import SettingsRounded from '@mui/icons-material/SettingsRounded';
+import LightModeRounded from '@mui/icons-material/LightModeRounded';
+import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
+import AddRounded from '@mui/icons-material/AddRounded';
+import EditRounded from '@mui/icons-material/EditRounded';
+import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
+import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
+import CloseRounded from '@mui/icons-material/CloseRounded';
+import CheckRounded from '@mui/icons-material/CheckRounded';
+import CheckCircleOutlineRounded from '@mui/icons-material/CheckCircleOutlineRounded';
+import LayersRounded from '@mui/icons-material/LayersRounded';
+import ScheduleRounded from '@mui/icons-material/ScheduleRounded';
+import DragIndicatorRounded from '@mui/icons-material/DragIndicatorRounded';
+import SearchRounded from '@mui/icons-material/SearchRounded';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import TimerOutlined from '@mui/icons-material/TimerOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import ChangeHistoryRounded from '@mui/icons-material/ChangeHistoryRounded';
+import DirectionsWalkRounded from '@mui/icons-material/DirectionsWalkRounded';
+import GpsFixedRounded from '@mui/icons-material/GpsFixedRounded';
+import MonitorHeartOutlined from '@mui/icons-material/MonitorHeartOutlined';
+import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
+import StraightenRounded from '@mui/icons-material/StraightenRounded';
+import DownloadRounded from '@mui/icons-material/DownloadRounded';
+import UploadRounded from '@mui/icons-material/UploadRounded';
+import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
+import SkipNextRounded from '@mui/icons-material/SkipNextRounded';
+import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
+import HelpOutlineRounded from '@mui/icons-material/HelpOutlineRounded';
+import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
+import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
+import LocalFireDepartmentRounded from '@mui/icons-material/LocalFireDepartmentRounded';
+import PersonRounded from '@mui/icons-material/PersonRounded';
+import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined';
 
 const ICONS = {
-  home: House, 'clipboard-list': ClipboardList, 'book-open': BookOpen, 'bar-chart': ChartColumn,
-  settings: Settings, sun: Sun, moon: Moon, plus: Plus, pencil: Pencil, copy: Copy, 'trash-2': Trash2,
-  x: X, check: Check, 'check-circle': CircleCheck, layers: Layers, clock: Clock,
-  'grip-vertical': GripVertical, search: Search, eye: Eye, timer: Timer, shield: Shield,
-  triangle: Triangle, footprints: Footprints, target: Target, 'heart-pulse': HeartPulse,
-  calendar: Calendar, ruler: Ruler, download: Download, upload: Upload, 'file-text': FileText,
-  'skip-forward': SkipForward, 'circle-alert': CircleAlert, info: Info,
-  'triangle-alert': TriangleAlert, 'circle-help': CircleHelp, dumbbell: Dumbbell, play: Play,
-  flame: Flame, trophy: Trophy
+  home: HomeRounded, 'clipboard-list': AssignmentRounded, 'book-open': MenuBookRounded, 'bar-chart': BarChartRounded,
+  settings: SettingsRounded, sun: LightModeRounded, moon: DarkModeRounded, plus: AddRounded, pencil: EditRounded,
+  copy: ContentCopyRounded, 'trash-2': DeleteOutlineRounded, x: CloseRounded, check: CheckRounded,
+  'check-circle': CheckCircleOutlineRounded, layers: LayersRounded, clock: ScheduleRounded,
+  'grip-vertical': DragIndicatorRounded, search: SearchRounded, eye: VisibilityOutlined, timer: TimerOutlined,
+  shield: ShieldOutlined, triangle: ChangeHistoryRounded, footprints: DirectionsWalkRounded, target: GpsFixedRounded,
+  'heart-pulse': MonitorHeartOutlined, calendar: CalendarMonthRounded, ruler: StraightenRounded,
+  download: DownloadRounded, upload: UploadRounded, 'file-text': PictureAsPdfOutlined, 'skip-forward': SkipNextRounded,
+  'circle-alert': ErrorOutlineRounded, info: InfoOutlined, 'triangle-alert': WarningAmberRounded,
+  'circle-help': HelpOutlineRounded, dumbbell: FitnessCenterRounded, play: PlayArrowRounded,
+  flame: LocalFireDepartmentRounded, person: PersonRounded, trophy: EmojiEventsOutlined
 };
 
-export default function Icon({ name, size = 16, ...rest }) {
-  const Cmp = ICONS[name] || Dumbbell;
-  return <Cmp size={size} strokeWidth={1.5} aria-hidden="true" {...rest} />;
+// size is in px; MUI icons scale with fontSize
+export default function Icon({ name, size = 20, sx, ...rest }) {
+  const Cmp = ICONS[name] || FitnessCenterRounded;
+  return <Cmp sx={{ fontSize: size, flexShrink: 0, ...sx }} aria-hidden="true" {...rest} />;
 }

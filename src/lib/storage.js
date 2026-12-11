@@ -15,6 +15,17 @@ export const DEFAULT_DATA = {
     defaultRest: 60,
     enableRestTimer: true
   },
+  // One local profile per device. No account, nothing leaves the device.
+  profile: {
+    name: '',
+    heightCm: null,
+    birthYear: null,
+    goal: 'general',       // general | strength | muscle | fat-loss | endurance
+    weeklyTarget: 3,       // sessions per week
+    targetWeight: null,    // in the user's current weight unit
+    createdAt: null,
+    lastBackupAt: null
+  },
   activeSession: null,
   onboardingComplete: false
 };
@@ -31,7 +42,8 @@ export function getAllData() {
     return {
       ...DEFAULT_DATA,
       ...data,
-      settings: { ...DEFAULT_DATA.settings, ...(data.settings || {}) }
+      settings: { ...DEFAULT_DATA.settings, ...(data.settings || {}) },
+      profile: { ...DEFAULT_DATA.profile, ...(data.profile || {}) }
     };
   } catch (e) {
     console.error('Failed to read localStorage:', e);
@@ -182,6 +194,19 @@ export function updateSettings(updates) {
   return setData('settings', settings);
 }
 
+// ===== Profile =====
+
+export function getProfile() {
+  return { ...DEFAULT_DATA.profile, ...(getData('profile') || {}) };
+}
+
+export function updateProfile(updates) {
+  const current = getProfile();
+  const next = { ...current, ...updates };
+  if (!next.createdAt) next.createdAt = new Date().toISOString();
+  return setData('profile', next);
+}
+
 // ===== Onboarding =====
 
 export function isOnboardingComplete() {
@@ -195,6 +220,7 @@ export function completeOnboarding() {
 // ===== Export / Import =====
 
 export function exportData() {
+  updateProfile({ lastBackupAt: new Date().toISOString() });
   const data = getAllData();
   // Remove active session from export
   const { activeSession, ...exportData } = data;
@@ -211,7 +237,11 @@ export function importData(jsonString, mode = 'replace') {
   try {
     const imported = JSON.parse(jsonString);
     if (mode === 'replace') {
-      const merged = { ...DEFAULT_DATA, ...imported, settings: { ...DEFAULT_DATA.settings, ...(imported.settings || {}) } };
+      const merged = {
+        ...DEFAULT_DATA, ...imported,
+        settings: { ...DEFAULT_DATA.settings, ...(imported.settings || {}) },
+        profile: { ...DEFAULT_DATA.profile, ...(imported.profile || {}) }
+      };
       saveAllData(merged);
     } else {
       // Merge mode
@@ -226,6 +256,8 @@ export function importData(jsonString, mode = 'replace') {
       current.bodyProgress = mergeArray(current.bodyProgress, imported.bodyProgress || [], 'date');
       current.customExercises = mergeArray(current.customExercises || [], imported.customExercises || []);
       current.settings = { ...current.settings, ...(imported.settings || {}) };
+      // Keep this device's profile unless it is still empty
+      if (!current.profile.name && imported.profile) current.profile = { ...current.profile, ...imported.profile };
       saveAllData(current);
     }
     return true;

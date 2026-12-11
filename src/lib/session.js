@@ -1,4 +1,4 @@
-import { getExerciseById } from '../data/exerciseLibrary.js';
+import { getExerciseById, getTracking } from '../data/exerciseLibrary.js';
 import {
   generateId, getActiveSession, getSessions, saveActiveSession
 } from './storage.js';
@@ -15,7 +15,7 @@ export function beginSession(routine) {
     date: new Date().toISOString(),
     startedAt: Date.now(),
     duration: 0,
-    exercises: routine.exercises.map(slot => {
+    exercises: (routine.exercises || []).map(slot => {
       const ex = getExerciseById(slot.exerciseId);
 
       // Most recent earlier performance of this exercise, shown in the "Prev" column
@@ -29,15 +29,17 @@ export function beginSession(routine) {
         exerciseId: slot.exerciseId,
         name: ex ? ex.name : 'Unknown',
         muscleGroup: ex ? ex.muscleGroup : '',
-        timeBased: ex ? ex.timeBased : false,
+        timeBased: getTracking(ex) === 'time',
+        tracking: getTracking(ex),
         targetSets: slot.sets,
         targetReps: slot.reps,
         targetDuration: slot.duration,
         rest: slot.rest,
         previousSets,
-        sets: Array.from({ length: slot.sets }, () => ({
+        sets: Array.from({ length: slot.sets }, (_, i) => ({
           reps: slot.reps || 0,
-          weight: 0,
+          // Start from last time's load (or Light for bands)
+          weight: (previousSets && previousSets[i] && previousSets[i].weight) || (getTracking(ex) === 'band' ? 2 : 0),
           duration: slot.duration || 0,
           completed: false
         }))

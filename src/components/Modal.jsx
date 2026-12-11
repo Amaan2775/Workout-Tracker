@@ -1,34 +1,26 @@
-import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 import Icon from './Icon.jsx';
 
-export default function Modal({ open, onClose, title, maxWidth, zIndex, children }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [open, onClose]);
-
-  return createPortal(
-    <div
-      className={`modal-overlay ${open ? 'active' : ''}`}
-      style={zIndex ? { zIndex } : undefined}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      aria-hidden={!open}
-    >
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} style={maxWidth ? { maxWidth } : undefined}>
-        <div className="modal-header">
-          <h3 className="modal-title">{title}</h3>
-          <button className="modal-close" onClick={onClose} aria-label="Close"><Icon name="x" /></button>
-        </div>
-        <div className="modal-body">{open ? children : null}</div>
-      </div>
-    </div>,
-    document.body
+// Dialog on desktop, full-screen sheet on phones
+export default function Modal({ open, onClose, title, maxWidth = 560, zIndex, children, actions }) {
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  return (
+    <Dialog open={open} onClose={onClose} fullScreen={phone} fullWidth maxWidth={false}
+      sx={zIndex ? { zIndex } : undefined}
+      slotProps={{ paper: { sx: { maxWidth: phone ? '100%' : maxWidth, width: '100%', m: phone ? 0 : 2 } } }}
+      aria-label={title}>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pr: 1.5 }}>
+        {title}
+        <IconButton onClick={onClose} aria-label="Close"><Icon name="x" /></IconButton>
+      </DialogTitle>
+      <DialogContent sx={{ pt: '8px !important' }}>{open ? children : null}</DialogContent>
+      {actions}
+    </Dialog>
   );
 }

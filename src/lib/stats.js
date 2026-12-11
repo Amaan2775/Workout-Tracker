@@ -1,5 +1,5 @@
 // Pure stats helpers. Everything takes the data it needs, so components stay declarative.
-import { getExerciseById } from '../data/exerciseLibrary.js';
+import { getExerciseById, getTracking } from '../data/exerciseLibrary.js';
 
 export function calculateStreak(sessions) {
   if (sessions.length === 0) return 0;
@@ -109,16 +109,17 @@ export function getPRHistory(sessions, exerciseId) {
   sessions.forEach(s => {
     const ex = s.exercises.find(e => e.exerciseId === exerciseId);
     if (!ex) return;
-    let bestWeight = 0, bestReps = 0, volume = 0, sets = 0;
+    let bestWeight = 0, bestReps = 0, volume = 0, sets = 0, bestDuration = 0;
     ex.sets.forEach(set => {
       if (!set.completed) return;
       sets++;
+      if (set.duration > bestDuration) bestDuration = set.duration;
       if (set.weight > bestWeight) bestWeight = set.weight;
       if (set.reps > bestReps) bestReps = set.reps;
       volume += set.weight * set.reps;
     });
-    if (bestWeight > 0 || bestReps > 0 || volume > 0) {
-      history.push({ date: s.date, weight: bestWeight, reps: bestReps, volume, sets, isPR: !!(s.prs && s.prs.includes(exerciseId)) });
+    if (bestWeight > 0 || bestReps > 0 || volume > 0 || bestDuration > 0) {
+      history.push({ date: s.date, weight: bestWeight, reps: bestReps, volume, sets, duration: bestDuration, isPR: !!(s.prs && s.prs.includes(exerciseId)) });
     }
   });
   return history.sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -128,19 +129,22 @@ export function getPRData(sessions) {
   const map = new Map();
   sessions.forEach(s => {
     s.exercises.forEach(ex => {
-      let bestW = 0, bestR = 0;
+      let bestW = 0, bestR = 0, bestD = 0;
       ex.sets.forEach(set => {
         if (!set.completed) return;
         if (set.weight > bestW) bestW = set.weight;
         if (set.reps > bestR) bestR = set.reps;
+        if (set.duration > bestD) bestD = set.duration;
       });
-      if (bestW > 0 || bestR > 0) {
+      if (bestW > 0 || bestR > 0 || bestD > 0) {
         const prev = map.get(ex.exerciseId);
-        if (!prev || bestW > prev.bestWeight || (bestW === prev.bestWeight && bestR > prev.bestReps)) {
+        if (!prev || bestW > prev.bestWeight || (bestW === prev.bestWeight && bestR > prev.bestReps) ||
+            (bestW === prev.bestWeight && bestR === prev.bestReps && bestD > prev.bestDuration)) {
           map.set(ex.exerciseId, {
             exerciseId: ex.exerciseId,
             bestWeight: bestW,
             bestReps: bestR,
+            bestDuration: bestD,
             date: s.date,
             isRecent: Date.now() - new Date(s.date) < 7 * 86400000
           });
@@ -150,12 +154,20 @@ export function getPRData(sessions) {
   });
   return [...map.values()].map(pr => {
     const data = getExerciseById(pr.exerciseId);
-    return { ...pr, name: data ? data.name : 'Unknown', muscleGroup: data ? data.muscleGroup : 'Unknown' };
+    return { ...pr, name: data ? data.name : 'Unknown', muscleGroup: data ? data.muscleGroup : 'Unknown', tracking: getTracking(data) };
   });
 }
 
 // Was this completed set a personal record compared with all saved sessions?
-export function isPersonalRecord(sessions, exerciseId, set) {
+export function isPersonalRecord(sessions, exerciseId, set, tracking = 'weight') {
+  if (tracking === 'time') {
+    let bestDuration = 0;
+    sessions.forEach(s => s.exercises.forEach(ex => {
+      if (ex.exerciseId !== exerciseId) return;
+      ex.sets.forEach(x => { if (x.completed && x.duration > bestDuration) bestDuration = x.duration; });
+    }));
+    return set.duration > bestDuration && set.duration > 0;
+  }
   let bestWeight = 0, bestReps = 0, bestVolume = 0;
   sessions.forEach(s => s.exercises.forEach(ex => {
     if (ex.exerciseId !== exerciseId) return;
@@ -207,8 +219,8 @@ export function newRoutineSlot(exercise, defaultRest) {
   return {
     exerciseId: exercise.id,
     sets: 1,
-    reps: exercise.timeBased ? null : 12,
-    duration: exercise.timeBased ? 30 : null,
+    reps: getTracking(exercise) === 'time' ? null : 12,
+    duration: getTracking(exercise) === 'time' ? 30 : null,
     rest: defaultRest,
     notes: ''
   };

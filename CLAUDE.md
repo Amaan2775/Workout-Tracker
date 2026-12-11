@@ -23,19 +23,18 @@ npm run preview   # serve dist/ (service worker only registers in production bui
 
 ## Data
 
-All state in one localStorage key `workout-tracker-data` (see `DEFAULT_DATA` in `src/lib/storage.js`): `routines`, `sessions`, `bodyProgress`, `customExercises`, `settings`, `activeSession`, `onboardingComplete`. Always go through `storage.js` helpers (every write emits to subscribers, so `useData()` re-renders). `getAllData()` merges defaults, so new keys with defaults are backward-safe.
+All state in one localStorage key `workout-tracker-data` (see `DEFAULT_DATA` in `src/lib/storage.js`): `routines`, `sessions`, `bodyProgress`, `customExercises`, `settings`, `profile`, `activeSession`, `onboardingComplete`. There are no accounts: `profile` is the single local profile for the device (name, goal, weekly target, height, birth year, target weight, `lastBackupAt`). Profile stats live in `src/lib/profileStats.js`. Always go through `storage.js` helpers (every write emits to subscribers, so `useData()` re-renders). `getAllData()` merges defaults, so new keys with defaults are backward-safe.
 
 ## PWA
 
 `public/manifest.json` and `public/sw.js` (network first, cache fallback; bump `CACHE_NAME` when changing strategy). `base: './'` in `vite.config.js`.
 
-## Style and themes
+## UI: Material UI with two palettes
 
-`src/styles/app.css`: tokens at top, one file. Two themes via `data-theme` on `<html>`: `bordeaux` (dark, default) and `oat` (light). Both follow a 60/30/10 split: main = page bg (bordeaux `#4A1824` / oat `#EEE5DA`), second = tint of the glass panels and sidebar (stone grey / forest green), accent = fills (lime `#D4FF1A` / tomato `#F2462E`: primary buttons, active nav, toggles). All panels are glass (`--glass-*` vars; `body::before` paints static `--orb-*` glows behind them, which the blur needs to show). Panels keep the page text colors, so each theme only needs readable text on its page bg. Chart colors come from `--chart-*` vars. Theme list lives in `THEMES` in `src/context/UIContext.jsx`; retired names (`dark`, `graphite`, `ink`, `midnight`, `light`, `cornflower`) map to the nearest remaining theme. Add a theme in `THEMES`, the CSS and the Settings picker. Theme logic is in `UIContext` (`setTheme`, `toggleTheme`); saved under localStorage `workout-tracker-theme`. Charts rebuild when `chartTheme` changes.
-
-Rules to keep the look consistent:
-- One neutral ramp (`--bg-*`, `--text-*`, `--border-color`) and one accent (`--accent`, `--accent-text` for text on surfaces, `--on-accent` for text on accent). Add new colors to every theme block.
-- No gradients, glows, emoji or `transition: all`. Icons are Lucide only (16px, stroke 1.5). Muscle-group color appears only as a small `.dot` (`muscleBadge()` / `muscleIcon()` in `src/data/exerciseLibrary.js`).
-- Icons render as `<svg>` (lucide-react): style them with `svg` selectors and use the `Icon` component.
-- Chart colors are read from CSS vars at render time (`src/lib/chartTheme.js`); do not hardcode hex.
-- Font: Geist + Geist Mono, bundled via fontsource.
+- UI is MUI (`@mui/material`, Emotion). Icons are `@mui/icons-material` (rounded/outlined), mapped by name in `src/components/Icon.jsx`; add new icons there.
+- Theme: `src/theme/theme.js` `makeTheme('bordeaux'|'oat')`. `Themed` in `src/App.jsx` picks it from `UIContext`. Custom palette keys: `surfaceHigh`, `accentText`.
+- Palettes keep the 60/30/10 split. Bordeaux (dark, default): main `#4A1824`, second stone grey `#A9A6A1`, accent lime `#D4FF1A`. Oat (light): main `#EEE5DA`, second forest `#1D4A35`, accent tomato `#F2462E`. Primary buttons, active nav and toggles use the accent fill (`primary`).
+- `src/styles/tokens.css` holds the same colors as CSS vars (`--chart-*`, `--accent`, `--bg-*`, `--m-*` muscle-group dots) for Chart.js and non-MUI code, plus the View Transitions theme reveal. Keep it in sync with `theme.js` when changing colors. Chart colors are read from these vars at render time (`src/lib/chartTheme.js`); do not hardcode hex in charts.
+- Theme switch: `UIContext.setTheme` sets `data-theme` on `<html>` inside `document.startViewTransition` (circular reveal from the click point) with `flushSync`; charts rebuild when `chartTheme` changes after the transition.
+- Layout: permanent `Drawer` at `md` and up, `BottomNavigation` below. `PageHeader` (`src/components/ui.jsx`) is a sticky bar on phones. `Modal` is a dialog on desktop and a full-screen sheet on phones.
+- Rules: no gradients, glows, emoji or `transition: all`. Muscle-group color appears only as a small dot (`MuscleBadge`). Use `sx` and theme tokens; avoid new global CSS. Number inputs: `NumField`. Font: Geist + Geist Mono, bundled via fontsource.

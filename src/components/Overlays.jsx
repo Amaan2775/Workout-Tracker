@@ -1,24 +1,38 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Paper from '@mui/material/Paper';
+import Snackbar from '@mui/material/Snackbar';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
 import { completeOnboarding } from '../lib/storage.js';
 import { formatMinSec } from '../lib/format.js';
 import Icon from './Icon.jsx';
 import Modal from './Modal.jsx';
+import { MONO } from '../theme/theme.js';
 
-const TOAST_ICONS = { success: 'check', error: 'circle-alert', info: 'info', warning: 'triangle-alert' };
+const SEVERITY = { success: 'success', error: 'error', info: 'info', warning: 'warning' };
 
 export function Toasts() {
   const { toasts } = useUI();
   return (
-    <div className="toast-container" aria-live="polite">
-      {toasts.map(t => (
-        <div key={t.id} className={`toast toast-${t.type} ${t.removing ? 'removing' : ''}`}>
-          <Icon name={TOAST_ICONS[t.type] || 'info'} />
-          <span>{t.message}</span>
-        </div>
+    <Stack spacing={1} aria-live="polite" sx={{
+      position: 'fixed', zIndex: 1500, top: 'calc(12px + env(safe-area-inset-top))', right: 12, left: { xs: 12, sm: 'auto' }, pointerEvents: 'none'
+    }}>
+      {toasts.filter(t => !t.removing).map(t => (
+        <Alert key={t.id} severity={SEVERITY[t.type] || 'info'} variant="filled" sx={{ pointerEvents: 'auto', borderRadius: 3, boxShadow: 3 }}>
+          {t.message}
+        </Alert>
       ))}
-    </div>
+    </Stack>
   );
 }
 
@@ -26,55 +40,48 @@ export function ConfirmDialog() {
   const { confirmCfg, closeConfirm } = useUI();
   const cfg = confirmCfg;
   return (
-    <div
-      className={`modal-overlay ${cfg ? 'active' : ''}`}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) closeConfirm(); }}
-      style={{ zIndex: 600 }}
-    >
+    <Dialog open={!!cfg} onClose={closeConfirm} sx={{ zIndex: 1600 }} maxWidth="xs" fullWidth role="alertdialog">
       {cfg && (
-        <div className="modal confirm-modal" style={{ maxWidth: 420 }} role="alertdialog" aria-label={cfg.title}>
-          <div className="modal-body">
-            <div className={`confirm-icon ${cfg.danger ? 'danger' : ''}`}>
-              <Icon name={cfg.danger ? 'triangle-alert' : 'circle-help'} />
-            </div>
-            <h3 className="modal-title" style={{ textAlign: 'center' }}>{cfg.title}</h3>
-            <p className="confirm-text">{cfg.message}</p>
-          </div>
-          <div className="modal-footer">
-            <button className="btn btn-secondary" onClick={closeConfirm}>Cancel</button>
-            <button className={`btn ${cfg.danger ? 'btn-danger' : 'btn-primary'}`}
+        <>
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Icon name={cfg.danger ? 'triangle-alert' : 'circle-help'} size={26} />
+            {cfg.title}
+          </DialogTitle>
+          <DialogContent><Typography color="text.secondary">{cfg.message}</Typography></DialogContent>
+          <DialogActions sx={{ p: 2, pt: 0 }}>
+            <Button onClick={closeConfirm} color="inherit">Cancel</Button>
+            <Button variant="contained" color={cfg.danger ? 'error' : 'primary'}
               onClick={() => { closeConfirm(); cfg.onConfirm && cfg.onConfirm(); }}>
               {cfg.confirmText}
-            </button>
-          </div>
-        </div>
+            </Button>
+          </DialogActions>
+        </>
       )}
-    </div>
+    </Dialog>
   );
 }
 
 export function RestTimerOverlay() {
   const { rest, skipRestTimer, addRestTime } = useUI();
-  const circumference = 2 * Math.PI * 90;
-  const offset = rest.total ? circumference * (1 - rest.remaining / rest.total) : 0;
+  const pct = rest.total ? (rest.remaining / rest.total) * 100 : 0;
   return (
-    <div className={`rest-timer-overlay ${rest.active ? 'active' : ''}`} role="timer" aria-hidden={!rest.active}>
-      <div className="rest-timer-circle">
-        <svg viewBox="0 0 200 200">
-          <circle className="track" cx="100" cy="100" r="90" />
-          <circle className="progress" cx="100" cy="100" r="90"
-            style={{ strokeDasharray: circumference, strokeDashoffset: offset }} />
-        </svg>
-        <div className="rest-timer-time">
-          <div className="time">{formatMinSec(rest.remaining)}</div>
-          <div className="label">Rest time</div>
-        </div>
-      </div>
-      <div className="rest-timer-actions">
-        <button className="btn btn-secondary" onClick={skipRestTimer}><Icon name="skip-forward" /> Skip</button>
-        <button className="btn btn-primary" onClick={() => addRestTime(15)}><Icon name="plus" /> +15s</button>
-      </div>
-    </div>
+    <Dialog open={rest.active} fullScreen sx={{ zIndex: 1550 }} slotProps={{ paper: { sx: { bgcolor: 'background.default', alignItems: 'center', justifyContent: 'center', gap: 4 } } }}
+      aria-label="Rest timer">
+      <Box className="rest-timer-overlay active" role="timer" sx={{ position: 'relative', display: 'inline-flex' }}>
+        <CircularProgress variant="determinate" value={100} size={240} thickness={2.5} sx={{ color: 'divider', position: 'absolute' }} />
+        <CircularProgress variant="determinate" value={pct} size={240} thickness={2.5} />
+        <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
+          <Box>
+            <Typography sx={{ fontFamily: MONO, fontSize: 52, fontWeight: 500, lineHeight: 1 }}>{formatMinSec(rest.remaining)}</Typography>
+            <Typography color="text.secondary" sx={{ mt: 1 }}>Rest time</Typography>
+          </Box>
+        </Box>
+      </Box>
+      <Stack direction="row" spacing={2}>
+        <Button variant="outlined" color="inherit" startIcon={<Icon name="skip-forward" />} onClick={skipRestTimer}>Skip</Button>
+        <Button variant="contained" startIcon={<Icon name="plus" />} onClick={() => addRestTime(15)}>+15s</Button>
+      </Stack>
+    </Dialog>
   );
 }
 
@@ -89,7 +96,7 @@ export function Onboarding() {
   const [idx, setIdx] = useState(0);
   const [pos, setPos] = useState(null);
 
-  const visible = !data.onboardingComplete && window.innerWidth > 1024 && idx < STEPS.length;
+  const visible = !data.onboardingComplete && window.innerWidth > 900 && idx < STEPS.length;
 
   useLayoutEffect(() => {
     if (!visible) return;
@@ -106,15 +113,15 @@ export function Onboarding() {
 
   if (!visible || !pos) return null;
   return (
-    <div className="onboarding-tooltip" style={pos}>
-      <div className="onboarding-tooltip-text">{STEPS[idx].text}</div>
-      <div className="onboarding-tooltip-actions">
-        <button className="btn btn-ghost btn-sm" onClick={() => completeOnboarding()}>Skip</button>
-        <button className="btn btn-primary btn-sm" onClick={() => setIdx(idx + 1)}>
+    <Paper elevation={6} sx={{ position: 'absolute', zIndex: 1400, top: pos.top, left: pos.left, p: 2, width: 260, borderRadius: 4 }}>
+      <Typography sx={{ mb: 1.5 }}>{STEPS[idx].text}</Typography>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+        <Button size="small" color="inherit" onClick={() => completeOnboarding()}>Skip</Button>
+        <Button size="small" variant="contained" onClick={() => setIdx(idx + 1)}>
           {idx < STEPS.length - 1 ? 'Next' : 'Done'}
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Stack>
+    </Paper>
   );
 }
 
