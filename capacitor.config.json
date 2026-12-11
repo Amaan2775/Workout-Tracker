@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.amaan2775.workouttracker",
+  "appName": "Workout Tracker",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#4A1824"
+  }
+}
