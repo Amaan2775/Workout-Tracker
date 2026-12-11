@@ -25,7 +25,7 @@ npm run dev
 
 ## Build the Android app yourself
 
-Needs Node 22, JDK 21 and the Android SDK.
+Needs Node 24, JDK 21 and the Android SDK.
 
 ```
 npm install
