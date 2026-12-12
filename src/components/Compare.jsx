@@ -28,6 +28,7 @@ export default function Compare({ sessions, unit }) {
     ['Time', cur.minutes, prev.minutes, v => `${v} min`],
     ['Sets', cur.sets, prev.sets, v => v]
   ];
+  if (cur.effort || prev.effort) rows.push(['Effort', cur.effort, prev.effort, v => (v ? ['', 'Easy', 'Good', 'Hard'][Math.round(v)] : '-')]);
   if (cur.volume || prev.volume) rows.push([`Volume`, cur.volume, prev.volume, v => `${v.toLocaleString()} ${unit}`]);
 
   return (

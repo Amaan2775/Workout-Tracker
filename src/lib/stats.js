@@ -244,7 +244,8 @@ export function weekSummary(sessions, weeksAgo = 0) {
     minutes: Math.round(list.reduce((n, s) => n + (s.duration || 0), 0) / 60),
     sets,
     volume: Math.round(totalVolume(list)),
-    prs: list.reduce((n, s) => n + ((s.prs && s.prs.length) || 0), 0)
+    prs: list.reduce((n, s) => n + ((s.prs && s.prs.length) || 0), 0),
+    effort: averageEffort(list)
   };
 }
 
@@ -292,4 +293,11 @@ export function activeWeeks(sessions) {
     return d.getTime();
   }));
   return keys.size;
+}
+
+// Average "how was it" rating (1 easy, 2 good, 3 hard) over sets that have one, or 0
+export function averageEffort(sessions) {
+  let sum = 0, n = 0;
+  sessions.forEach(s => s.exercises.forEach(e => (e.sets || []).forEach(x => { if (x.effort) { sum += x.effort; n++; } })));
+  return n ? Math.round((sum / n) * 10) / 10 : 0;
 }

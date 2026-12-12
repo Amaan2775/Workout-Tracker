@@ -1,4 +1,4 @@
-import { clearActiveSession, generateId, getActiveSession, getSettings, saveRoutine } from './storage.js';
+import { clearActiveSession, generateId, getActiveSession, getSessions, getSettings, saveRoutine } from './storage.js';
 import { beginSession } from './session.js';
 import { routineFromStarter } from '../data/starterRoutines.js';
 
@@ -15,5 +15,20 @@ export function startWorkout(ui, routine = null) {
 export function startFromStarter(ui, starter) {
   const routine = routineFromStarter(starter, getSettings().defaultRest, generateId);
   saveRoutine(routine);
+  startWorkout(ui, routine);
+}
+
+// Start a workout with the same exercises, sets and numbers as the last saved one
+export function repeatLastWorkout(ui) {
+  const sessions = getSessions();
+  const last = sessions[sessions.length - 1];
+  if (!last) return;
+  const routine = {
+    id: last.routineId || null, name: last.routineName || 'Workout', category: last.category || 'Custom',
+    exercises: last.exercises.filter(e => (e.sets || []).length).map(e => {
+      const lastSet = e.sets[e.sets.length - 1];
+      return { exerciseId: e.exerciseId, sets: e.sets.length, reps: lastSet.reps || null, duration: lastSet.duration || null, rest: null };
+    })
+  };
   startWorkout(ui, routine);
 }

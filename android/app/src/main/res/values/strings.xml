@@ -4,4 +4,5 @@
     <string name="title_activity_main">Workout Tracker</string>
     <string name="package_name">io.github.amaan2775.workouttracker</string>
     <string name="custom_url_scheme">io.github.amaan2775.workouttracker</string>
+    <string name="widget_description">Next workout and weekly progress</string>
 </resources>

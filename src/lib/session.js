@@ -24,12 +24,13 @@ function buildExercise(slot, sessions) {
     targetReps: slot.reps,
     targetDuration: slot.duration,
     rest: slot.rest,
+    linkNext: !!slot.linkNext,
     previousSets,
     sets: Array.from({ length: slot.sets }, (_, i) => ({
-      reps: slot.reps || 0,
-      // Start from last time's load (or Light for bands)
+      // Start from last time's numbers when there are any, else the routine's plan
+      reps: (previousSets && previousSets[i] && previousSets[i].reps) || slot.reps || 0,
       weight: (previousSets && previousSets[i] && previousSets[i].weight) || (getTracking(ex) === 'band' ? 2 : 0),
-      duration: slot.duration || 0,
+      duration: (previousSets && previousSets[i] && previousSets[i].duration) || slot.duration || 0,
       completed: false
     }))
   };

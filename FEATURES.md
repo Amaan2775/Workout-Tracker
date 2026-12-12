@@ -10,18 +10,18 @@ Ideas for what to build next. Tick items off as they ship.
 - [x] Share card: image of the week or a PR for WhatsApp or Instagram
 
 ## Logging, faster
-- [ ] Copy last workout: start a routine with last time's numbers
-- [ ] Superset and circuit grouping
-- [ ] Warm-up set toggle, left out of volume and PRs
-- [ ] Plate calculator for barbell loading
-- [ ] Per-set RPE or "felt easy / hard" tag, feeding intensity trends
-- [ ] Voice or quick entry: "10 reps at 20"
+- [x] Copy last workout: start a routine with last time's numbers
+- [x] Superset and circuit grouping
+- [x] Warm-up set toggle, left out of volume and PRs
+- [x] Plate calculator for barbell loading
+- [x] Per-set RPE or "felt easy / hard" tag, feeding intensity trends
+- [x] Voice or quick entry: "10 reps at 20"
 
 ## Smarter suggestions
-- [ ] Progressive overload hint: "Last time 10 at 20 kg, try 22.5"
-- [ ] Suggest the next routine by muscle recovery, not only rotation
-- [ ] Deload nudge after weeks of no progress
-- [ ] Plateau detection per exercise
+- [x] Progressive overload hint: "Last time 10 at 20 kg, try 22.5"
+- [x] Suggest the next routine by muscle recovery, not only rotation
+- [x] Deload nudge after weeks of no progress
+- [x] Plateau detection per exercise
 
 ## Body tracking
 - [ ] Progress photos, stored on device, with before/after slider
@@ -30,11 +30,11 @@ Ideas for what to build next. Tick items off as they ship.
 - [ ] Calories burned estimate from time and weight
 
 ## Native Android
-- [ ] Rest-timer notification when the phone is locked
-- [ ] Daily workout reminder at a chosen time
-- [ ] Haptics on set tick and PR
-- [ ] Keep screen awake during a workout
-- [ ] Home-screen widget: next routine, start button, week progress
+- [x] Rest-timer notification when the phone is locked
+- [x] Daily workout reminder at a chosen time
+- [x] Haptics on set tick and PR
+- [x] Keep screen awake during a workout
+- [x] Home-screen widget: next routine, start button, week progress
 
 ## Data and safety
 - [ ] Auto-backup to a file or Google Drive on a schedule

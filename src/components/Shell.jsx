@@ -11,7 +11,7 @@ import { useUI } from '../context/UIContext.jsx';
 import Icon from './Icon.jsx';
 import { useData } from '../lib/useData.js';
 import { getActiveSession, getAllData } from '../lib/storage.js';
-import { pickNextRoutine } from '../lib/stats.js';
+import { suggestRoutine } from '../lib/suggestions.js';
 import { startWorkout } from '../lib/startWorkout.js';
 
 export const DRAWER_WIDTH = 256;
@@ -74,7 +74,7 @@ export function Sidebar() {
 function startFromNav(ui) {
   if (getActiveSession()) { ui.setPage('workout'); return; }
   const { routines, sessions } = getAllData();
-  const next = pickNextRoutine(routines, sessions);
+  const next = suggestRoutine(routines, sessions);
   startWorkout(ui, next ? next.routine : null);
 }
 

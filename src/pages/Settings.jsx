@@ -156,6 +156,18 @@ export default function Settings({ embedded }) {
         </Row>
       </Section>
 
+      {canSelfUpdate() && (
+        <Section title="Reminders">
+          <Row label="Daily reminder" desc="A notification at your training time. Skipped on days you already trained.">
+            <Switch checked={!!settings.reminderEnabled} onChange={e => update({ reminderEnabled: e.target.checked })} />
+          </Row>
+          <Row label="Reminder time" desc="When to remind you" last>
+            <TextField type="time" size="small" disabled={!settings.reminderEnabled} value={settings.reminderTime || '18:00'}
+              onChange={e => e.target.value && update({ reminderTime: e.target.value })} slotProps={{ htmlInput: { 'aria-label': 'Reminder time' } }} />
+          </Row>
+        </Section>
+      )}
+
       <Section title="Data management">
         <Row label="Export data" desc="Download all your workout data as JSON">
           <Button variant="outlined" color="inherit" startIcon={<Icon name="download" />} onClick={() => { exportData(); showToast('Data exported', 'success'); }}>Export JSON</Button>

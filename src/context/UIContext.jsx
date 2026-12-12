@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { playBeep } from '../lib/feedback.js';
+import { cancelRestNotification, haptic, scheduleRestNotification } from '../lib/native.js';
 import { getActiveSession } from '../lib/storage.js';
 
 const UIContext = createContext(null);
@@ -104,30 +105,42 @@ export function UIProvider({ children }) {
   const closeConfirm = useCallback(() => setConfirmCfg(null), []);
 
   // ----- Rest timer -----
-  const [rest, setRest] = useState({ active: false, remaining: 0, total: 0 });
+  const [rest, setRest] = useState({ active: false, remaining: 0, total: 0, id: 0, onEffort: null, endAt: 0 });
   const restDone = useRef(null);
 
   const stopRest = useCallback(() => setRest(r => ({ ...r, active: false })), []);
 
-  const startRestTimer = useCallback((seconds, onComplete) => {
+  // onEffort(1|2|3), optional: lets the rest bar ask "how was that set?"
+  const startRestTimer = useCallback((seconds, onComplete, onEffort) => {
     restDone.current = onComplete || null;
-    setRest({ active: true, remaining: seconds, total: seconds });
+    setRest(r => ({ active: true, remaining: seconds, total: seconds, id: r.id + 1, onEffort: onEffort || null, endAt: Date.now() + seconds * 1000 }));
+    scheduleRestNotification(seconds);
   }, []);
 
   const skipRestTimer = useCallback(() => {
     stopRest();
+    cancelRestNotification();
     if (restDone.current) restDone.current();
   }, [stopRest]);
 
   const addRestTime = useCallback((s = 15) => {
-    setRest(r => ({ ...r, remaining: r.remaining + s, total: r.total + s }));
+    setRest(r => {
+      const endAt = r.endAt + s * 1000;
+      scheduleRestNotification(Math.max(1, Math.round((endAt - Date.now()) / 1000)));
+      return { ...r, remaining: r.remaining + s, total: r.total + s, endAt };
+    });
   }, []);
 
   useEffect(() => {
     if (!rest.active) return;
+    // Count from the end time, so a throttled background timer still shows the right number
     const id = setInterval(() => {
-      setRest(r => (r.remaining <= 1 ? { ...r, remaining: 0, active: false } : { ...r, remaining: r.remaining - 1 }));
-    }, 1000);
+      setRest(r => {
+        const left = Math.max(0, Math.ceil((r.endAt - Date.now()) / 1000));
+        if (left <= 0) return { ...r, remaining: 0, active: false };
+        return left === r.remaining ? r : { ...r, remaining: left };
+      });
+    }, 250);
     return () => clearInterval(id);
   }, [rest.active]);
 
@@ -136,6 +149,8 @@ export function UIProvider({ children }) {
   useEffect(() => {
     if (prevActive.current && !rest.active && rest.remaining === 0) {
       playBeep();
+      haptic('heavy');
+      cancelRestNotification();
       if (restDone.current) restDone.current();
     }
     prevActive.current = rest.active;

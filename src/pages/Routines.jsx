@@ -93,6 +93,12 @@ function RoutineEditor({ routineId, onClose }) {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <MuscleDot group={ex.muscleGroup} />
                   <Typography sx={{ fontWeight: 600, flex: 1, minWidth: 0, ml: 0.5 }} noWrap>{ex.name}</Typography>
+                  {idx < slots.length - 1 && (
+                    <IconButton size="small" aria-label={slot.linkNext ? 'Unlink from next exercise' : 'Superset with next exercise'} title="Superset with next"
+                      onClick={() => patch(idx, { linkNext: !slot.linkNext })} sx={{ color: slot.linkNext ? 'primary.main' : 'text.secondary' }}>
+                      <Icon name="link" size={20} />
+                    </IconButton>
+                  )}
                   <IconButton size="small" aria-label="Move up" disabled={idx === 0} onClick={() => move(idx, -1)}><Icon name="chevron-up" size={20} /></IconButton>
                   <IconButton size="small" aria-label="Move down" disabled={idx === slots.length - 1} onClick={() => move(idx, 1)}><Icon name="chevron-down" size={20} /></IconButton>
                   <IconButton size="small" aria-label="Remove exercise" onClick={() => setSlots(list => list.filter((_, i) => i !== idx))}><Icon name="x" size={20} /></IconButton>
@@ -106,6 +112,7 @@ function RoutineEditor({ routineId, onClose }) {
                     {more === idx ? 'Less' : 'More'}
                   </Button>
                 </Box>
+                {slot.linkNext && <Typography variant="caption" color="primary" sx={{ display: 'block', mt: 1 }}>Superset with the next exercise: no rest between them.</Typography>}
                 {more === idx && (
                   <Stack spacing={1.5} sx={{ mt: 1.5 }}>
                     <NumField label="Rest (seconds)" value={slot.rest ?? 60} min={0} max={300} onChange={e => patch(idx, { rest: num(e.target.value) })} />

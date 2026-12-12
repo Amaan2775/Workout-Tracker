@@ -64,6 +64,8 @@ export function ConfirmDialog() {
 // Slim rest bar pinned to the bottom. Does not block the screen.
 export function RestTimerOverlay() {
   const { rest, skipRestTimer, addRestTime } = useUI();
+  const [picked, setPicked] = useState(null);
+  useEffect(() => { setPicked(null); }, [rest.id]);
   if (!rest.active) return null;
   const pct = rest.total ? (rest.remaining / rest.total) * 100 : 0;
   return (
@@ -78,6 +80,15 @@ export function RestTimerOverlay() {
         <Button color="inherit" onClick={() => addRestTime(15)} sx={{ minHeight: 44 }}>+15s</Button>
         <Button variant="contained" onClick={skipRestTimer} sx={{ minHeight: 44 }}>Skip</Button>
       </Box>
+      {rest.onEffort && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, pb: 1.25 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mr: 0.5 }}>How was it</Typography>
+          {[[1, 'Easy'], [2, 'Good'], [3, 'Hard']].map(([v, label]) => (
+            <Button key={v} size="small" variant={picked === v ? 'contained' : 'outlined'} color={picked === v ? 'primary' : 'inherit'}
+              sx={{ minHeight: 36, minWidth: 64 }} onClick={() => { setPicked(v); rest.onEffort(v); }}>{label}</Button>
+          ))}
+        </Box>
+      )}
       <Box sx={{ height: 4, bgcolor: 'action.hover' }}>
         <Box sx={{ height: '100%', width: `${pct}%`, bgcolor: 'primary.main', transition: 'width 1s linear' }} />
       </Box>

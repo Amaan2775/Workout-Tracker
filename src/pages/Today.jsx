@@ -7,7 +7,7 @@ import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
 import { exportData } from '../lib/storage.js';
 import { backupDue, weightGoalProgress } from '../lib/profileStats.js';
-import { startFromStarter, startWorkout } from '../lib/startWorkout.js';
+import { repeatLastWorkout, startFromStarter, startWorkout } from '../lib/startWorkout.js';
 import { STARTER_ROUTINES } from '../data/starterRoutines.js';
 import { ThemeToggle } from '../components/Shell.jsx';
 import Icon from '../components/Icon.jsx';
@@ -15,7 +15,9 @@ import Ring from '../components/Ring.jsx';
 import WeekRecap from '../components/WeekRecap.jsx';
 import { PageHeader, Panel } from '../components/ui.jsx';
 import { MONO } from '../theme/theme.js';
-import { calculateStreak, getThisWeekSessions, pickNextRoutine, weekDays, restDayUsed, weekSummary, weightTrend } from '../lib/stats.js';
+import { deloadNudge, suggestRoutine } from '../lib/suggestions.js';
+import { updateSettings } from '../lib/storage.js';
+import { calculateStreak, getThisWeekSessions, weekDays, restDayUsed, weekSummary, weightTrend } from '../lib/stats.js';
 import { weightUnit } from '../lib/format.js';
 import { timeAgo } from '../lib/format.js';
 
@@ -42,7 +44,8 @@ export default function Today() {
   const weekCount = getThisWeekSessions(sessions);
   const target = profile.weeklyTarget || 3;
   const streak = calculateStreak(sessions);
-  const next = pickNextRoutine(routines, sessions);
+  const next = suggestRoutine(routines, sessions);
+  const nudge = settings.deloadDismissed && Date.now() - settings.deloadDismissed < 14 * 86400000 ? null : deloadNudge(sessions);
 
   // One plain sentence of motivation
   const cur = weekSummary(sessions, 0);
@@ -58,9 +61,12 @@ export default function Today() {
   const insight = streakNote || (parts.length ? parts.join(', ').replace(/^./, c => c.toUpperCase()) + '.' : '');
 
   const emptyLink = (
-    <Button color="inherit" fullWidth sx={{ mt: 1, color: 'text.secondary' }} onClick={() => startWorkout(ui, null)}>
-      Start empty workout
-    </Button>
+    <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+      {sessions.length > 0 && (
+        <Button color="inherit" fullWidth sx={{ color: 'text.secondary' }} onClick={() => repeatLastWorkout(ui)}>Repeat last</Button>
+      )}
+      <Button color="inherit" fullWidth sx={{ color: 'text.secondary' }} onClick={() => startWorkout(ui, null)}>Empty workout</Button>
+    </Box>
   );
 
   let hero;
@@ -74,7 +80,7 @@ export default function Today() {
     const slots = next.routine.exercises || [];
     const sets = slots.reduce((n, e) => n + (e.sets || 0), 0);
     hero = (
-      <Hero eyebrow={next.lastDone ? `Up next · last done ${timeAgo(new Date(next.lastDone).toISOString())}` : 'Up next'}
+      <Hero eyebrow={[next.reason ? `Up next · ${next.reason.toLowerCase()}` : 'Up next', next.lastDone ? `last done ${timeAgo(new Date(next.lastDone).toISOString())}` : null].filter(Boolean).join(' · ')}
         title={next.routine.name} meta={`${plural(slots.length, 'exercise')} · ${plural(sets, 'set')}`}
         action={{ label: 'Start workout', onClick: () => startWorkout(ui, next.routine) }}>
         {emptyLink}
@@ -99,6 +105,13 @@ export default function Today() {
         <Alert severity="info" variant="outlined" sx={{ mb: 2, borderRadius: 3, bgcolor: 'surfaceHigh' }}
           action={<Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => { exportData(); showToast('Backup downloaded', 'success'); }}>Back up</Button>}>
           Your data lives only on this device. Download a backup.
+        </Alert>
+      )}
+
+      {nudge && (
+        <Alert severity="info" variant="outlined" sx={{ mb: 2, borderRadius: 3, bgcolor: 'surfaceHigh', alignItems: 'center' }}
+          action={<Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => updateSettings({ deloadDismissed: Date.now() })}>Got it</Button>}>
+          {nudge}
         </Alert>
       )}
 

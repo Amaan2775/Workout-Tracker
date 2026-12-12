@@ -5,19 +5,24 @@ import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
-import { BAND_LEVELS, bandLabel } from '../data/exerciseLibrary.js';
+import { BAND_LEVELS, bandLabel, getExerciseById } from '../data/exerciseLibrary.js';
 import { clearActiveSession, getSessions, getSettings, saveSession } from '../lib/storage.js';
 import { addExerciseToSession, updateActiveSession } from '../lib/session.js';
 import { BADGES, earnedBadgeIds } from '../lib/badges.js';
 import { calculateStreak, isPersonalRecord } from '../lib/stats.js';
 import { formatDuration, formatTimerDisplay, weightUnit } from '../lib/format.js';
 import { fireConfetti } from '../lib/feedback.js';
+import { haptic, keepAwake } from '../lib/native.js';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import ShareButton from '../components/ShareButton.jsx';
+import { overloadHint, plateauSessions } from '../lib/suggestions.js';
+import PlateCalc from '../components/PlateCalc.jsx';
+import QuickLog from '../components/QuickLog.jsx';
 import { MuscleDot } from '../components/Muscle.jsx';
 import { ExercisePicker } from '../components/Pickers.jsx';
 import { Empty, Panel } from '../components/ui.jsx';
@@ -70,7 +75,13 @@ export default function Workout() {
   const [summary, setSummary] = useState(null);
   const [notes, setNotes] = useState('');
   const [picking, setPicking] = useState(false);
+  const [quickFor, setQuickFor] = useState(null); // exercise index for quick log
+  const [platesFor, setPlatesFor] = useState(null); // exercise index for plate calculator
   const unit = weightUnit(data.settings);
+
+  // Screen stays on while a workout is open
+  const live = !!session;
+  useEffect(() => { if (!live) return undefined; keepAwake(true); return () => keepAwake(false); }, [live]);
 
   if (!session && !summary) {
     return <Empty icon="play" title="No active workout" text="Start one from Today." />;
@@ -81,27 +92,43 @@ export default function Workout() {
   const setField = (exIdx, setIdx, field, value) =>
     updateActiveSession(s => { s.exercises[exIdx].sets[setIdx][field] = value; });
 
-  const toggleSet = (exIdx, setIdx) => {
+  // Tick a set (or untick it). `values` fills reps / weight / duration first, used by quick log.
+  const toggleSet = (exIdx, setIdx, values) => {
     let becameDone = false;
     const next = updateActiveSession(s => {
       const set = s.exercises[exIdx].sets[setIdx];
-      set.completed = !set.completed;
+      if (values) Object.assign(set, values);
+      set.completed = values ? true : !set.completed;
       becameDone = set.completed;
       if (becameDone) {
         const ex = s.exercises[exIdx];
-        // First time doing an exercise is not a record worth announcing
-        set.pr = !!ex.previousSets && isPersonalRecord(getSessions(), ex.exerciseId, set, trackingOf(ex));
+        // First time doing an exercise is not a record worth announcing; warm-ups never count
+        set.pr = !set.warmup && !!ex.previousSets && isPersonalRecord(getSessions(), ex.exerciseId, set, trackingOf(ex));
         if (set.pr) { s.prs = s.prs || []; if (!s.prs.includes(ex.exerciseId)) s.prs.push(ex.exerciseId); }
-      } else set.pr = false;
+      } else { set.pr = false; delete set.effort; }
     });
     if (!becameDone || !next) return;
-    if (next.exercises[exIdx].sets[setIdx].pr) showToast('New personal record', 'success');
+    const ex = next.exercises[exIdx];
+    if (ex.sets[setIdx].pr) { showToast('New personal record', 'success'); haptic('success'); } else haptic('tap');
     const settings = getSettings();
-    if (settings.enableRestTimer !== false) {
-      const rest = next.exercises[exIdx].rest || settings.defaultRest;
-      if (rest > 0) startRestTimer(rest);
+    // No rest inside a superset: rest after the last exercise of the group
+    if (settings.enableRestTimer !== false && !ex.linkNext) {
+      const rest = ex.rest || settings.defaultRest;
+      const rate = (v) => updateActiveSession(s => { s.exercises[exIdx].sets[setIdx].effort = v; });
+      if (rest > 0) startRestTimer(rest, null, ex.sets[setIdx].warmup ? null : rate);
     }
   };
+
+  const toggleWarmup = (exIdx, setIdx) => updateActiveSession(s => {
+    const set = s.exercises[exIdx].sets[setIdx];
+    set.warmup = !set.warmup;
+    if (set.warmup) { set.pr = false; delete set.effort; }
+  });
+
+  // Fill the open sets with the suggested number
+  const applyHint = (exIdx, patch) => updateActiveSession(s => {
+    s.exercises[exIdx].sets.forEach(set => { if (!set.completed && !set.warmup) Object.assign(set, patch); });
+  });
 
   const addSet = (exIdx) => updateActiveSession(s => {
     const ex = s.exercises[exIdx];
@@ -126,7 +153,12 @@ export default function Workout() {
     saveSession({
       id: session.id, routineId: session.routineId, routineName: session.routineName, category: session.category,
       date: session.date, duration: summary.elapsed,
-      exercises: exList.map(ex => ({ exerciseId: ex.exerciseId, sets: (ex.sets || []).filter(s => s.completed) })).filter(ex => ex.sets.length > 0),
+      // Warm-ups are kept apart so volume, PRs and set counts only see working sets
+      exercises: exList.map(ex => ({
+        exerciseId: ex.exerciseId,
+        sets: (ex.sets || []).filter(s => s.completed && !s.warmup),
+        warmups: (ex.sets || []).filter(s => s.completed && s.warmup)
+      })).filter(ex => ex.sets.length > 0),
       notes, prs: session.prs || []
     });
     clearActiveSession();
@@ -148,7 +180,7 @@ export default function Workout() {
     clearActiveSession(); setSummary(null); setPage('today'); showToast('Workout discarded', 'info');
   }, 'Discard', true);
 
-  const totalSets = exList.reduce((sum, ex) => sum + (ex.sets || []).filter(s => s.completed).length, 0);
+  const totalSets = exList.reduce((sum, ex) => sum + (ex.sets || []).filter(s => s.completed && !s.warmup).length, 0);
   const totalExercises = exList.filter(ex => (ex.sets || []).some(s => s.completed)).length;
   const head = { fontSize: 12, fontWeight: 600, color: 'text.secondary', textAlign: 'center' };
 
@@ -180,15 +212,29 @@ export default function Workout() {
               const band = tracking === 'band';
               const single = timed || tracking === 'reps'; // one number to log
               const hint = prevLabel(ex.previousSets && ex.previousSets[0], tracking, unit);
+              const tip = overloadHint(ex, unit);
+              const stalled = plateauSessions(getSessions(), ex.exerciseId);
+              const inGroup = ex.linkNext || (exIdx > 0 && exList[exIdx - 1].linkNext);
+              const barbell = (getExerciseById(ex.exerciseId) || {}).equipment === 'Barbell';
               return (
-                <Panel key={`${ex.exerciseId}-${exIdx}`} sx={{ p: 0, overflow: 'hidden' }}>
+                <Panel key={`${ex.exerciseId}-${exIdx}`} sx={{ p: 0, overflow: 'hidden', borderLeft: inGroup ? 4 : 1, borderLeftColor: inGroup ? 'primary.main' : 'divider' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 2, pr: 0.5, pt: 1.5, pb: 0.5 }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography variant="h5" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <MuscleDot group={ex.muscleGroup} />{ex.name}
                       </Typography>
                       {hint && <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>Last time: {hint}</Typography>}
+                      {tip && (
+                        <Box sx={{ mt: 0.5 }}>
+                          <Chip size="small" color="primary" variant="outlined" label={tip.apply ? tip.text : tip.text} clickable={!!tip.apply}
+                            onClick={tip.apply ? () => applyHint(exIdx, tip.apply) : undefined} sx={{ height: 26 }} />
+                          {stalled > 0 && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>Same best for {stalled} sessions. A small change may help.</Typography>}
+                        </Box>
+                      )}
+                      {inGroup && <Chip size="small" label="Superset" sx={{ ml: hint ? 1 : 0, height: 22 }} />}
                     </Box>
+                    {barbell && <IconButton aria-label="Plate calculator" onClick={() => setPlatesFor(exIdx)}><Icon name="scale" size={20} /></IconButton>}
+                    <IconButton aria-label="Quick log" onClick={() => setQuickFor(exIdx)}><Icon name="keyboard" size={20} /></IconButton>
                     <IconButton aria-label={`Remove ${ex.name}`} onClick={() => removeExercise(exIdx)}><Icon name="x" size={18} /></IconButton>
                   </Box>
 
@@ -206,8 +252,12 @@ export default function Workout() {
                       display: 'grid', gridTemplateColumns: single ? ROW_ONE : ROW, gap: 0.5, px: 2, py: 0.75, alignItems: 'center',
                       bgcolor: set.completed ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : 'transparent'
                     }}>
-                      <Box sx={{ fontFamily: MONO, fontSize: 14, color: 'text.secondary', textAlign: 'center' }}>
-                        {set.pr ? <Icon name="trophy" size={16} sx={{ color: 'primary.main' }} /> : setIdx + 1}
+                      <Box component="button" type="button" onClick={() => toggleWarmup(exIdx, setIdx)}
+                        aria-label={set.warmup ? 'Warm-up set. Tap to make it a working set' : 'Working set. Tap to mark as warm-up'}
+                        title="Tap to mark as warm-up"
+                        sx={{ all: 'unset', cursor: 'pointer', fontFamily: MONO, fontSize: 14, textAlign: 'center', minHeight: 32, display: 'grid', placeItems: 'center',
+                          color: set.warmup ? 'primary.main' : 'text.secondary', fontWeight: set.warmup ? 700 : 400 }}>
+                        {set.pr ? <Icon name="trophy" size={16} sx={{ color: 'primary.main' }} /> : set.warmup ? 'W' : ex.sets.slice(0, setIdx + 1).filter(x => !x.warmup).length}
                       </Box>
                       {timed ? (
                         <Stepper label="Seconds" step={5} min={1} max={3600} value={set.duration} onChange={v => setField(exIdx, setIdx, 'duration', v)} />
@@ -245,6 +295,16 @@ export default function Workout() {
           </Stack>
         </>
       )}
+
+      <QuickLog open={quickFor !== null} onClose={() => setQuickFor(null)} exercise={quickFor !== null ? exList[quickFor] : null}
+        onLog={(values) => {
+          const ex = exList[quickFor];
+          let idx = ex.sets.findIndex(x => !x.completed);
+          if (idx === -1) { addSet(quickFor); idx = ex.sets.length; }
+          toggleSet(quickFor, idx, values);
+        }} />
+      <PlateCalc open={platesFor !== null} onClose={() => setPlatesFor(null)} unit={unit}
+        initial={platesFor !== null ? ((exList[platesFor].sets.find(x => !x.completed) || exList[platesFor].sets[0] || {}).weight || 0) : 0} />
 
       <ExercisePicker open={picking} onClose={() => setPicking(false)} onSelect={(id) => addExerciseToSession(id)} />
 

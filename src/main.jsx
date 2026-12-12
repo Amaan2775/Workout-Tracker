@@ -5,9 +5,12 @@ import '@fontsource-variable/geist-mono';
 import './styles/tokens.css';
 import { Capacitor } from '@capacitor/core';
 import App from './App.jsx';
+import { startNativeSync } from './lib/native.js';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 createRoot(document.getElementById('root')).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>);
+
+startNativeSync();
 
 // Fade the launch splash out once the app is up (it stays at least 1.2s so the animation plays)
 const splash = document.getElementById('splash');

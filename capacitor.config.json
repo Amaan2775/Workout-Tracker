@@ -4,5 +4,11 @@
   "webDir": "dist",
   "android": {
     "backgroundColor": "#4A1824"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_workout",
+      "iconColor": "#4A1824"
+    }
   }
 }
