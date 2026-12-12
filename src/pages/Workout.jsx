@@ -11,11 +11,13 @@ import { useData } from '../lib/useData.js';
 import { BAND_LEVELS, bandLabel } from '../data/exerciseLibrary.js';
 import { clearActiveSession, getSessions, getSettings, saveSession } from '../lib/storage.js';
 import { addExerciseToSession, updateActiveSession } from '../lib/session.js';
+import { BADGES, earnedBadgeIds } from '../lib/badges.js';
 import { calculateStreak, isPersonalRecord } from '../lib/stats.js';
 import { formatDuration, formatTimerDisplay, weightUnit } from '../lib/format.js';
 import { fireConfetti } from '../lib/feedback.js';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
+import ShareButton from '../components/ShareButton.jsx';
 import { MuscleDot } from '../components/Muscle.jsx';
 import { ExercisePicker } from '../components/Pickers.jsx';
 import { Empty, Panel } from '../components/ui.jsx';
@@ -120,6 +122,7 @@ export default function Workout() {
   };
 
   const save = () => {
+    const before = earnedBadgeIds({ sessions: getSessions(), bodyProgress: data.bodyProgress });
     saveSession({
       id: session.id, routineId: session.routineId, routineName: session.routineName, category: session.category,
       date: session.date, duration: summary.elapsed,
@@ -130,8 +133,13 @@ export default function Workout() {
     setSummary(null);
     showToast('Workout saved', 'success');
     setPage('today');
+    const newBadges = [...earnedBadgeIds({ sessions: getSessions(), bodyProgress: data.bodyProgress })].filter(id => !before.has(id));
+    if (newBadges.length) {
+      const names = newBadges.map(id => BADGES.find(b => b.id === id).title).join(', ');
+      setTimeout(() => { fireConfetti(); showToast(`Badge earned: ${names}`, 'success', 5000); }, 900);
+    }
     const streak = calculateStreak(getSessions());
-    if ([7, 14, 21, 30, 50, 100].includes(streak)) {
+    if (!newBadges.length && [7, 14, 21, 30, 50, 100].includes(streak)) {
       setTimeout(() => { fireConfetti(); showToast(`${streak}-day streak`, 'success', 5000); }, 800);
     }
   };
@@ -255,6 +263,13 @@ export default function Workout() {
                 </Box>
               ))}
             </Box>
+            <ShareButton variant="outlined" fullWidth filename="workout.png" buildCard={() => ({
+              kicker: (session.prs || []).length ? 'New personal record' : 'Workout complete', title: session.routineName,
+              stats: [
+                { value: formatDuration(summary.elapsed), label: 'time' }, { value: totalSets, label: 'sets' },
+                { value: totalExercises, label: totalExercises === 1 ? 'exercise' : 'exercises' }, { value: (session.prs || []).length, label: (session.prs || []).length === 1 ? 'record' : 'records' }
+              ]
+            })} />
             <TextField id="session-notes" label="Notes (optional)" multiline minRows={2} value={notes} onChange={e => setNotes(e.target.value)} />
             <Box sx={{ display: 'flex', gap: 1.5 }}>
               <Button color="error" variant="outlined" sx={{ flex: 1 }} onClick={discard}>Discard</Button>

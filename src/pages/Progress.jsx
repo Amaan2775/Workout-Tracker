@@ -21,12 +21,13 @@ import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
 import { bandLabel, getExerciseById, getTracking } from '../data/exerciseLibrary.js';
 import { generateId, saveBodyEntry } from '../lib/storage.js';
-import { calculateLongestStreak, calculateStreak, getLoggedExercises, getPRData, getRecentSessions } from '../lib/stats.js';
+import { calculateLongestStreak, calculateStreak, getLoggedExercises, getPRData, getRecentSessions, weightTrend } from '../lib/stats.js';
 import { bodyWeightConfig, consistencyConfig, durationConfig, radarConfig, strengthConfig } from '../lib/chartConfigs.js';
 import { formatDate, formatDuration, lengthUnit, timeAgo, weightUnit } from '../lib/format.js';
 import Icon from '../components/Icon.jsx';
 import ChartCanvas from '../components/ChartCanvas.jsx';
 import NumField from '../components/NumField.jsx';
+import Compare from '../components/Compare.jsx';
 import Heatmap from '../components/Heatmap.jsx';
 import { PageHeader, Panel, SectionTitle } from '../components/ui.jsx';
 import { MONO } from '../theme/theme.js';
@@ -245,12 +246,42 @@ function Recent({ sessions }) {
   );
 }
 
+function WeightPanel({ progress, unit }) {
+  const trend = weightTrend(progress);
+  if (!trend) {
+    return <Panel title="Weight"><Typography color="text.secondary" variant="body2">Log your weight on the Me tab to see the trend here.</Typography></Panel>;
+  }
+  const { current, change } = trend;
+  return (
+    <Panel>
+      <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mb: 1 }}>
+        <Box>
+          <Typography variant="body2" color="text.secondary">Weight</Typography>
+          <Typography sx={{ fontFamily: MONO, fontSize: 28, fontWeight: 500 }}>{current} {unit}</Typography>
+        </Box>
+        <Box sx={{ textAlign: 'right' }}>
+          <Typography sx={{ fontFamily: MONO, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+            {change !== 0 && <Icon name={change > 0 ? 'chevron-up' : 'chevron-down'} size={22} />}
+            {change === 0 ? 'No change' : `${Math.abs(change)} ${unit}`}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">last 30 days</Typography>
+        </Box>
+      </Box>
+      {progress.length > 1 && <ChartCanvas height={180} deps={[progress, unit]} build={(c) => bodyWeightConfig(c, progress, unit)} />}
+    </Panel>
+  );
+}
+
 export default function Progress() {
   const { sessions, bodyProgress, settings } = useData();
   const unit = weightUnit(settings);
   return (
     <Box id="page-progress">
       <PageHeader title="Progress" />
+      <Compare sessions={sessions} unit={unit} />
+      <Panel title="Last 12 weeks" sx={{ mt: 2 }}><Heatmap sessions={sessions} /></Panel>
+      <Box sx={{ mt: 2 }}><WeightPanel progress={bodyProgress} unit={unit} /></Box>
+      <SectionTitle icon="dumbbell">Strength</SectionTitle>
       <Strength sessions={sessions} unit={unit} />
       <Records sessions={sessions} unit={unit} />
 
@@ -259,7 +290,6 @@ export default function Progress() {
           <Typography variant="h5">More stats</Typography>
         </AccordionSummary>
         <AccordionDetails sx={{ pt: 0 }}>
-          <Panel title="Last 12 weeks" sx={{ mb: 2 }}><Heatmap sessions={sessions} /></Panel>
           <Recent sessions={sessions} />
           <Consistency sessions={sessions} />
           <Focus sessions={sessions} />

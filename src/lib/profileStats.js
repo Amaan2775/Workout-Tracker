@@ -75,3 +75,12 @@ export function backupDue(profile, sessions) {
   if (!profile.lastBackupAt) return true;
   return Date.now() - new Date(profile.lastBackupAt).getTime() > 14 * 86400000;
 }
+
+// Progress from first logged weight toward target weight, 0-100, in either direction. null when not set up.
+export function weightGoalProgress(bodyProgress, profile) {
+  if (!bodyProgress || bodyProgress.length === 0 || !profile.targetWeight) return null;
+  const first = bodyProgress[0].weight;
+  const last = bodyProgress[bodyProgress.length - 1].weight;
+  if (first === profile.targetWeight) return last === profile.targetWeight ? 100 : 0;
+  return Math.max(0, Math.min(100, ((last - first) / (profile.targetWeight - first)) * 100));
+}

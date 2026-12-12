@@ -2,19 +2,21 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import LinearProgress from '@mui/material/LinearProgress';
 import Typography from '@mui/material/Typography';
 import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
 import { exportData } from '../lib/storage.js';
-import { backupDue } from '../lib/profileStats.js';
+import { backupDue, weightGoalProgress } from '../lib/profileStats.js';
 import { startFromStarter, startWorkout } from '../lib/startWorkout.js';
 import { STARTER_ROUTINES } from '../data/starterRoutines.js';
 import { ThemeToggle } from '../components/Shell.jsx';
 import Icon from '../components/Icon.jsx';
+import Ring from '../components/Ring.jsx';
+import WeekRecap from '../components/WeekRecap.jsx';
 import { PageHeader, Panel } from '../components/ui.jsx';
 import { MONO } from '../theme/theme.js';
-import { calculateStreak, getThisWeekSessions, pickNextRoutine } from '../lib/stats.js';
+import { calculateStreak, getThisWeekSessions, pickNextRoutine, weekDays, restDayUsed, weekSummary, weightTrend } from '../lib/stats.js';
+import { weightUnit } from '../lib/format.js';
 import { timeAgo } from '../lib/format.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -33,7 +35,7 @@ function Hero({ title, meta, eyebrow, action, children }) {
 }
 
 export default function Today() {
-  const { sessions, routines, profile, activeSession } = useData();
+  const { sessions, routines, profile, activeSession, bodyProgress, settings } = useData();
   const ui = useUI();
   const { showToast, setPage } = ui;
 
@@ -41,6 +43,19 @@ export default function Today() {
   const target = profile.weeklyTarget || 3;
   const streak = calculateStreak(sessions);
   const next = pickNextRoutine(routines, sessions);
+
+  // One plain sentence of motivation
+  const cur = weekSummary(sessions, 0);
+  const prev = weekSummary(sessions, 1);
+  const trend = weightTrend(bodyProgress);
+  const wu = weightUnit(settings);
+  const parts = [];
+  if (cur.count > prev.count) parts.push(`${cur.count - prev.count} more ${cur.count - prev.count === 1 ? 'workout' : 'workouts'} than last week`);
+  else if (prev.count && cur.count === prev.count) parts.push('Same pace as last week');
+  if (trend && trend.change !== 0) parts.push(`weight ${trend.change < 0 ? 'down' : 'up'} ${Math.abs(trend.change)} ${wu} in 30 days`);
+  const goalPct = weightGoalProgress(bodyProgress, profile);
+  const streakNote = restDayUsed(sessions) && streak > 0 ? `Rest day used. Train today to keep your ${streak}-day streak.` : '';
+  const insight = streakNote || (parts.length ? parts.join(', ').replace(/^./, c => c.toUpperCase()) + '.' : '');
 
   const emptyLink = (
     <Button color="inherit" fullWidth sx={{ mt: 1, color: 'text.secondary' }} onClick={() => startWorkout(ui, null)}>
@@ -87,14 +102,31 @@ export default function Today() {
         </Alert>
       )}
 
+      <WeekRecap sessions={sessions} bodyProgress={bodyProgress} settings={settings} target={target} unit={wu} />
+
       {hero}
 
       <Panel sx={{ mt: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="h5" component="h3">This week</Typography>
-          <Typography sx={{ fontFamily: MONO }}>{weekCount} of {target}</Typography>
+        <Typography variant="h5" component="h3" sx={{ mb: 2 }}>This week</Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'space-evenly', mb: 2.5 }}>
+          <Ring value={(weekCount / target) * 100} center={`${weekCount}/${target}`} label="Workouts" />
+          {goalPct !== null && <Ring value={goalPct} center={`${Math.round(goalPct)}%`} label={`To ${profile.targetWeight} ${wu}`} />}
         </Box>
-        <LinearProgress variant="determinate" value={Math.min(100, (weekCount / target) * 100)} sx={{ height: 8, borderRadius: 4 }} />
+        <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+          {weekDays(sessions).map((d, i) => (
+            <Box key={i} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75 }}>
+              <Box sx={{
+                width: 36, height: 36, borderRadius: '50%', display: 'grid', placeItems: 'center',
+                bgcolor: d.done ? 'primary.main' : 'transparent', color: 'primary.contrastText',
+                border: 1, borderColor: d.done ? 'primary.main' : d.today ? 'text.primary' : 'divider', opacity: d.future ? 0.45 : 1
+              }}>
+                {d.done && <Icon name="check" size={20} />}
+              </Box>
+              <Typography variant="caption" color={d.today ? 'text.primary' : 'text.secondary'} sx={{ fontFamily: MONO, fontWeight: d.today ? 700 : 400 }}>{d.label}</Typography>
+            </Box>
+          ))}
+        </Box>
+        {insight && <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>{insight}</Typography>}
       </Panel>
 
       {!next && !activeSession && (

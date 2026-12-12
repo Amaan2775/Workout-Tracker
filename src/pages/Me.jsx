@@ -7,8 +7,14 @@ import { generateId, saveBodyEntry } from '../lib/storage.js';
 import { weightUnit } from '../lib/format.js';
 import NumField from '../components/NumField.jsx';
 import { PageHeader, Panel } from '../components/ui.jsx';
+import Badges from '../components/Badges.jsx';
 import Profile from './Profile.jsx';
 import Settings from './Settings.jsx';
+
+function BadgesPanel() {
+  const { sessions, bodyProgress } = useData();
+  return <Box sx={{ mt: 2 }}><Badges sessions={sessions} bodyProgress={bodyProgress} /></Box>;
+}
 
 function LogWeight() {
   const { bodyProgress, settings } = useData();
@@ -43,6 +49,7 @@ export default function Me() {
       <PageHeader title="Me" subtitle="Stored on this device only" />
       <LogWeight />
       <Profile embedded />
+      <BadgesPanel />
       <Box sx={{ mt: 3 }}><Settings embedded /></Box>
     </Box>
   );

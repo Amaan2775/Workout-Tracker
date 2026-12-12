@@ -1,47 +1,52 @@
 // Pure stats helpers. Everything takes the data it needs, so components stay declarative.
 import { getExerciseById, getTracking } from '../data/exerciseLibrary.js';
+import { totalVolume } from './profileStats.js';
+
+// A streak counts workout days. One rest day between workouts does not break it
+// (workouts up to 2 days apart stay in the same streak).
+const DAY = 86400000;
+const GRACE_DAYS = 2;
+
+function workoutDays(sessions) {
+  return [...new Set(sessions.map(s => { const d = new Date(s.date); d.setHours(0, 0, 0, 0); return d.getTime(); }))].sort((a, b) => a - b);
+}
 
 export function calculateStreak(sessions) {
-  if (sessions.length === 0) return 0;
-  const dates = new Set(sessions.map(s => new Date(s.date).toDateString()));
-
-  let streak = 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  for (let i = 0; i < 365; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    if (dates.has(d.toDateString())) streak++;
-    else if (i > 0) break;
+  const days = workoutDays(sessions);
+  if (days.length === 0) return 0;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (Math.round((today.getTime() - days[days.length - 1]) / DAY) > GRACE_DAYS) return 0;
+  let streak = 1;
+  for (let i = days.length - 1; i > 0; i--) {
+    if (Math.round((days[i] - days[i - 1]) / DAY) <= GRACE_DAYS) streak++;
+    else break;
   }
   return streak;
 }
 
 export function calculateLongestStreak(sessions) {
-  if (sessions.length === 0) return 0;
-  const dates = [...new Set(sessions.map(s => {
-    const d = new Date(s.date);
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  }))].sort((a, b) => a - b);
-
+  const days = workoutDays(sessions);
+  if (days.length === 0) return 0;
   let longest = 1;
   let current = 1;
-  for (let i = 1; i < dates.length; i++) {
-    if (dates[i] - dates[i - 1] === 86400000) {
-      current++;
-      longest = Math.max(longest, current);
-    } else {
-      current = 1;
-    }
+  for (let i = 1; i < days.length; i++) {
+    current = Math.round((days[i] - days[i - 1]) / DAY) <= GRACE_DAYS ? current + 1 : 1;
+    longest = Math.max(longest, current);
   }
   return longest;
 }
 
+// True when the last workout was 2 days ago: the rest day is spent, train today to keep the streak
+export function restDayUsed(sessions) {
+  const days = workoutDays(sessions);
+  if (days.length === 0) return false;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return Math.round((today.getTime() - days[days.length - 1]) / DAY) === GRACE_DAYS;
+}
+
 function startOfWeek(now = new Date()) {
   const d = new Date(now);
-  d.setDate(now.getDate() - now.getDay());
+  d.setDate(now.getDate() - ((now.getDay() + 6) % 7)); // weeks start on Monday
   d.setHours(0, 0, 0, 0);
   return d;
 }
@@ -224,4 +229,67 @@ export function newRoutineSlot(exercise, defaultRest) {
     rest: defaultRest,
     notes: ''
   };
+}
+
+// Totals for one week. weeksAgo 0 = this week, 1 = last week.
+export function weekSummary(sessions, weeksAgo = 0) {
+  const start = startOfWeek();
+  start.setDate(start.getDate() - 7 * weeksAgo);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 7);
+  const list = sessions.filter(s => { const d = new Date(s.date); return d >= start && d < end; });
+  const sets = list.reduce((n, s) => n + s.exercises.reduce((m, e) => m + (e.sets || []).length, 0), 0);
+  return {
+    count: list.length,
+    minutes: Math.round(list.reduce((n, s) => n + (s.duration || 0), 0) / 60),
+    sets,
+    volume: Math.round(totalVolume(list)),
+    prs: list.reduce((n, s) => n + ((s.prs && s.prs.length) || 0), 0)
+  };
+}
+
+// Seven day strip for this week: which days had a workout
+export function weekDays(sessions) {
+  const start = startOfWeek();
+  const todayKey = new Date().toDateString();
+  const trained = new Set(sessions.map(s => new Date(s.date).toDateString()));
+  return ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return { label, done: trained.has(d.toDateString()), today: d.toDateString() === todayKey, future: d > new Date() && d.toDateString() !== todayKey };
+  });
+}
+
+// Weight change over the last `days` days (needs two entries), or null
+export function weightTrend(entries, days = 30) {
+  if (!entries || entries.length === 0) return null;
+  const last = entries[entries.length - 1];
+  const cutoff = Date.now() - days * 86400000;
+  const base = entries.find(e => new Date(e.date).getTime() >= cutoff) || entries[0];
+  if (base === last) return { current: last.weight, change: 0 };
+  return { current: last.weight, change: Math.round((last.weight - base.weight) * 10) / 10 };
+}
+
+// Date key of the Monday that starts the week `weeksAgo` weeks back
+export function weekKey(weeksAgo = 0) {
+  const d = startOfWeek();
+  d.setDate(d.getDate() - 7 * weeksAgo);
+  return d.toISOString().slice(0, 10);
+}
+
+// Which week's recap to offer today: Sunday shows this week, Monday shows the week that just ended.
+export function recapWeeksAgo(now = new Date()) {
+  const day = now.getDay();
+  if (day === 0) return 0;
+  if (day === 1) return 1;
+  return null;
+}
+
+// Number of distinct weeks that have at least one workout
+export function activeWeeks(sessions) {
+  const keys = new Set(sessions.map(s => {
+    const d = startOfWeek(new Date(s.date));
+    return d.getTime();
+  }));
+  return keys.size;
 }
