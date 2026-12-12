@@ -1,0 +1,59 @@
+// Ready-made routines shown on first run. Each slot: [exerciseId, sets, reps or seconds]
+// Timed exercises (Plank etc.) use seconds.
+export const STARTER_ROUTINES = [
+  {
+    id: 'starter-bodyweight',
+    name: 'Full body, no equipment',
+    blurb: 'Push-ups, squats, lunges, plank',
+    minutes: 25,
+    slots: [['ex-chest-001', 3, 10], ['ex-legs-001', 3, 15], ['ex-legs-003', 3, 10], ['ex-back-004', 3, 12], ['ex-core-001', 3, 30]]
+  },
+  {
+    id: 'starter-bands',
+    name: 'Full body, resistance bands',
+    blurb: 'Band press, row, squat, curl',
+    minutes: 25,
+    slots: [['ex-band-001', 3, 12], ['ex-band-004', 3, 12], ['ex-band-011', 3, 15], ['ex-band-006', 3, 12], ['ex-band-009', 3, 12]]
+  },
+  {
+    id: 'starter-push',
+    name: 'Dumbbells: push',
+    blurb: 'Chest, shoulders, triceps',
+    minutes: 30,
+    slots: [['ex-chest-005', 3, 10], ['ex-shoulders-001', 3, 10], ['ex-shoulders-002', 3, 12], ['ex-arms-004', 3, 10]]
+  },
+  {
+    id: 'starter-pull',
+    name: 'Dumbbells: pull',
+    blurb: 'Back and biceps',
+    minutes: 30,
+    slots: [['ex-back-003', 3, 10], ['ex-legs-006', 3, 10], ['ex-arms-001', 3, 12], ['ex-arms-002', 3, 12]]
+  },
+  {
+    id: 'starter-legs',
+    name: 'Dumbbells: legs',
+    blurb: 'Squats, lunges, glutes, calves',
+    minutes: 30,
+    slots: [['ex-legs-001', 4, 12], ['ex-legs-003', 3, 10], ['ex-legs-005', 3, 15], ['ex-legs-007', 3, 15]]
+  },
+  {
+    id: 'starter-core',
+    name: '15 minute core',
+    blurb: 'Plank, crunches, leg raises',
+    minutes: 15,
+    slots: [['ex-core-001', 3, 30], ['ex-core-003', 3, 15], ['ex-core-004', 3, 12], ['ex-core-005', 3, 20]]
+  }
+];
+
+export function routineFromStarter(starter, defaultRest, generateId) {
+  return {
+    id: generateId(),
+    name: starter.name,
+    category: 'Custom',
+    createdAt: new Date().toISOString(),
+    exercises: starter.slots.map(([exerciseId, sets, n]) => {
+      const timed = exerciseId === 'ex-core-001' || exerciseId === 'ex-core-002';
+      return { exerciseId, sets, reps: timed ? null : n, duration: timed ? n : null, rest: defaultRest, notes: '' };
+    })
+  };
+}

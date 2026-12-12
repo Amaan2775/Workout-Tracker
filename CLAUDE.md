@@ -15,11 +15,11 @@ npm run preview   # serve dist/ (service worker only registers in production bui
 
 - `index.html` (Vite root) holds `#root` and an inline script that sets `data-theme` from localStorage before first paint.
 - `src/main.jsx` mounts `App`, imports fonts (`@fontsource-variable/geist`, `geist-mono`) and `src/styles/app.css`, registers `public/sw.js` in production.
-- `src/App.jsx`: shell, page switch (state in `UIContext`, no router), resume-active-session prompt.
+- `src/App.jsx`: shell, page switch (state in `UIContext`: today, routines, workout, progress, me; no router), resume-active-session prompt.
 - `src/context/UIContext.jsx`: page, workouts tab, theme, toasts, confirm dialog, rest timer. Theme switch uses the View Transitions API with a circular reveal (`flushSync` inside `startViewTransition`); `chartTheme` updates only after the transition finishes so charts re-read CSS vars late.
-- `src/pages/`: Dashboard, Workouts, Library, Progress, Settings. `src/components/`: Shell, Overlays, Modal, Pickers, ChartCanvas, Icon (explicit lucide map; add new icons there), Muscle.
-- `src/lib/`: `storage.js` (localStorage + subscribe/getSnapshot), `useData.js` (`useSyncExternalStore`), `stats.js` (pure helpers taking sessions), `chartConfigs.js`/`chartTheme.js` (Chart.js), `session.js`, `format.js`, `feedback.js`, `pdfExport.js` (dynamic import of jspdf/html2canvas).
-- `src/data/exerciseLibrary.js`: exercise data and muscle-group helpers.
+- `src/pages/`: Today, Routines, Workout (live session, hides bottom nav), Progress (one chart, records, "More stats" accordion), Me (log weight + Profile + Settings). `src/components/`: Shell (floating pill bottom nav with raised Start button; sidebar on desktop), Overlays (toasts, confirm, slim rest bar), Modal, Pickers (ExercisePicker with Create exercise), CustomExercise, Heatmap, ChartCanvas, Icon (explicit map; add new icons there), Muscle.
+- `src/lib/`: `storage.js` (localStorage + subscribe/getSnapshot), `useData.js` (`useSyncExternalStore`), `stats.js` (pure helpers taking sessions), `chartConfigs.js`/`chartTheme.js` (Chart.js), `session.js`, `startWorkout.js` (start/resume a workout), `format.js`, `feedback.js`, `pdfExport.js` (dynamic import of jspdf/html2canvas).
+- `src/data/exerciseLibrary.js`: exercise data and muscle-group helpers. `src/data/starterRoutines.js`: ready-made routines. `SIMPLICITY.md`: the simplicity spec the UI follows.
 
 ## Data
 

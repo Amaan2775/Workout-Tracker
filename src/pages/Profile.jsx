@@ -12,20 +12,34 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
-import { exportData, updateProfile } from '../lib/storage.js';
+import { exportData, generateId, saveBodyEntry, updateProfile } from '../lib/storage.js';
 import { calculateLongestStreak, calculateStreak, getThisWeekSessions } from '../lib/stats.js';
 import {
-  GOALS, backupDue, bmiCategory, calcBmi, favoriteMuscle, firstSessionDate, goalLabel, heightFromInput,
-  heightToDisplay, initials, totalPRs, totalVolume
+  GOALS, backupDue, bmiCategory, calcBmi, favoriteMuscle, firstSessionDate, goalLabel,
+  initials, totalPRs, totalVolume
 } from '../lib/profileStats.js';
 import { formatDate, formatDuration, weightUnit } from '../lib/format.js';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import NumField from '../components/NumField.jsx';
 import { PageHeader, Panel } from '../components/ui.jsx';
 import { MONO } from '../theme/theme.js';
 
-function EditProfile({ open, onClose, profile, units }) {
+const cmToFtIn = (cm) => {
+  if (!cm) return { ft: '', inch: '' };
+  const totalIn = Math.round(cm / 2.54);
+  return { ft: Math.floor(totalIn / 12), inch: totalIn % 12 };
+};
+
+export const heightLabel = (cm, heightUnit) => {
+  if (!cm) return '';
+  if (heightUnit === 'ft') { const { ft, inch } = cmToFtIn(cm); return `${ft}'${inch}"`; }
+  return `${Math.round(cm)} cm`;
+};
+
+function EditProfile({ open, onClose, profile, units, lastWeight }) {
   const { showToast } = useUI();
   const unit = weightUnit({ units });
   const [form, setForm] = useState(null);
@@ -34,7 +48,11 @@ function EditProfile({ open, onClose, profile, units }) {
   if (open && form === null) {
     setForm({
       name: profile.name, goal: profile.goal, weeklyTarget: profile.weeklyTarget,
-      height: heightToDisplay(profile.heightCm, units), birthYear: profile.birthYear ?? '', targetWeight: profile.targetWeight ?? ''
+      heightUnit: profile.heightUnit || 'cm',
+      cm: profile.heightCm ? Math.round(profile.heightCm) : '',
+      ...Object.fromEntries(Object.entries(cmToFtIn(profile.heightCm)).map(([k, v]) => [k, v])),
+      birthYear: profile.birthYear ?? '', targetWeight: profile.targetWeight ?? '',
+      currentWeight: lastWeight ?? ''
     });
   }
   if (!open && form !== null) setForm(null);
@@ -44,14 +62,26 @@ function EditProfile({ open, onClose, profile, units }) {
 
   const save = () => {
     const year = parseInt(form.birthYear, 10);
+    let heightCm = null;
+    if (form.heightUnit === 'ft') {
+      const totalIn = (parseFloat(form.ft) || 0) * 12 + (parseFloat(form.inch) || 0);
+      heightCm = totalIn > 0 ? totalIn * 2.54 : null;
+    } else heightCm = parseFloat(form.cm) || null;
+
     updateProfile({
       name: form.name.trim(),
       goal: form.goal,
       weeklyTarget: Math.min(14, Math.max(1, parseInt(form.weeklyTarget, 10) || 3)),
-      heightCm: heightFromInput(form.height, units),
+      heightCm, heightUnit: form.heightUnit,
       birthYear: year >= 1900 && year <= new Date().getFullYear() ? year : null,
       targetWeight: parseFloat(form.targetWeight) || null
     });
+
+    // A changed current weight becomes a body log entry
+    const cw = parseFloat(form.currentWeight);
+    if (cw > 0 && cw !== lastWeight) {
+      saveBodyEntry({ id: generateId(), date: new Date().toISOString(), weight: cw, bodyFat: null, bmi: null, notes: '', measurements: {} });
+    }
     showToast('Profile saved', 'success');
     onClose();
   };
@@ -64,11 +94,31 @@ function EditProfile({ open, onClose, profile, units }) {
           {GOALS.map(g => <MenuItem key={g.value} value={g.value}>{g.label}</MenuItem>)}
         </TextField>
         <NumField center={false} label="Sessions per week" min={1} max={14} fullWidth {...field('weeklyTarget')} />
+
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+            <Typography variant="body2" color="text.secondary">Height</Typography>
+            <ToggleButtonGroup exclusive size="small" value={form.heightUnit} aria-label="Height unit"
+              onChange={(_, v) => v && setForm(f => ({ ...f, heightUnit: v }))}>
+              <ToggleButton value="cm" sx={{ px: 2, minHeight: 36 }}>cm</ToggleButton>
+              <ToggleButton value="ft" sx={{ px: 2, minHeight: 36 }}>ft / in</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+          {form.heightUnit === 'ft' ? (
+            <Stack direction="row" spacing={2}>
+              <NumField center={false} label="Feet" min={0} max={8} fullWidth {...field('ft')} />
+              <NumField center={false} label="Inches" min={0} max={11} fullWidth {...field('inch')} />
+            </Stack>
+          ) : (
+            <NumField center={false} label="Centimeters" step={1} fullWidth {...field('cm')} />
+          )}
+        </Box>
+
         <Stack direction="row" spacing={2}>
-          <NumField center={false} label={`Height (${units === 'metric' ? 'cm' : 'in'})`} step={0.1} fullWidth {...field('height')} />
-          <NumField center={false} label="Birth year" min={1900} max={new Date().getFullYear()} fullWidth {...field('birthYear')} />
+          <NumField center={false} label={`Current weight (${unit})`} step={0.1} fullWidth {...field('currentWeight')} />
+          <NumField center={false} label={`Target weight (${unit})`} step={0.1} fullWidth {...field('targetWeight')} />
         </Stack>
-        <NumField center={false} label={`Target weight (${unit})`} step={0.1} fullWidth {...field('targetWeight')} />
+        <NumField center={false} label="Birth year" min={1900} max={new Date().getFullYear()} fullWidth {...field('birthYear')} />
         <Typography variant="caption" color="text.secondary">Stored only on this device.</Typography>
         <Button variant="contained" startIcon={<Icon name="check" />} onClick={save}>Save profile</Button>
       </Stack>
@@ -85,7 +135,7 @@ function Stat({ label, value }) {
   );
 }
 
-export default function Profile() {
+export default function Profile({ embedded }) {
   const { profile, sessions, bodyProgress, settings } = useData();
   const { showToast } = useUI();
   const [editing, setEditing] = useState(false);
@@ -111,14 +161,20 @@ export default function Profile() {
 
   return (
     <Box id="page-profile">
-      <PageHeader title="Profile" subtitle="Stored on this device only">
-        <Button variant="outlined" color="inherit" size="small" startIcon={<Icon name="pencil" />} onClick={() => setEditing(true)}>Edit</Button>
-      </PageHeader>
+      {embedded ? (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+          <Button variant="outlined" color="inherit" size="small" startIcon={<Icon name="pencil" />} onClick={() => setEditing(true)}>Edit profile</Button>
+        </Box>
+      ) : (
+        <PageHeader title="Profile" subtitle="Stored on this device only">
+          <Button variant="outlined" color="inherit" size="small" startIcon={<Icon name="pencil" />} onClick={() => setEditing(true)}>Edit</Button>
+        </PageHeader>
+      )}
 
       {backupDue(profile, sessions) && (
         <Alert severity="warning" variant="outlined" sx={{ mb: 2, borderRadius: 3, bgcolor: "surfaceHigh" }}
-          action={<Button color="inherit" size="small" onClick={backup}>Back up</Button>}>
-          {profile.lastBackupAt ? `Last backup was ${formatDate(profile.lastBackupAt)}.` : 'No backup yet.'} Your data lives only in this browser.
+          action={<Button color="inherit" size="small" sx={{ whiteSpace: "nowrap" }} onClick={backup}>Back up</Button>}>
+          {profile.lastBackupAt ? `Last backup was ${formatDate(profile.lastBackupAt)}.` : 'No backup yet.'} Your data lives only on this device.
         </Alert>
       )}
 
@@ -132,6 +188,7 @@ export default function Profile() {
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.75 }}>
               <Chip size="small" label={goalLabel(profile.goal)} />
               {age && <Chip size="small" label={`${age} years`} />}
+              {profile.heightCm && <Chip size="small" label={heightLabel(profile.heightCm, profile.heightUnit)} />}
               {since && <Chip size="small" label={`Since ${formatDate(since)}`} />}
             </Box>
           </Box>
@@ -159,7 +216,7 @@ export default function Profile() {
         <Grid size={{ xs: 12, md: 6 }}>
           <Panel title="Body" sx={{ height: '100%' }}>
             {!last ? (
-              <Typography variant="body2" color="text.secondary">Log a measurement in Progress to see your weight and BMI.</Typography>
+              <Typography variant="body2" color="text.secondary">Add your current weight with Edit profile, or Log weight above.</Typography>
             ) : (
               <Stack spacing={1.25}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -200,7 +257,7 @@ export default function Profile() {
         <Button variant="outlined" color="inherit" startIcon={<Icon name="download" />} onClick={backup}>Back up my data</Button>
       </Box>
 
-      <EditProfile open={editing} onClose={() => setEditing(false)} profile={profile} units={units} />
+      <EditProfile open={editing} onClose={() => setEditing(false)} profile={profile} units={units} lastWeight={last ? last.weight : null} />
     </Box>
   );
 }

@@ -146,3 +146,12 @@ Track of features to add and things to improve. Tick boxes as work lands.
 - [ ] ESLint and Prettier
 - [ ] Consider TypeScript for the data model (routine, session, set)
 - [ ] GitHub Actions workflow to build and deploy `dist/` (if hosting on GitHub Pages)
+
+## Simplicity redesign (SIMPLICITY.md)
+
+- [x] Step 1: floating pill nav with Start button, Today screen, ready-made routines, empty workout
+- [x] Step 2: live workout (steppers, big tick, slim rest bar, add exercise mid-workout)
+- [x] Step 3: Routines list and editor, add-exercise sheet with Create exercise, Library and category removed
+- [x] Step 4: Progress (one chart, records, More stats), Me (log weight, profile, settings)
+- [x] Step 5: phone back button steps through pages, no PR toast on first-ever set, 6 taps for first workout
+- [ ] Try the APK on a phone and note anything awkward

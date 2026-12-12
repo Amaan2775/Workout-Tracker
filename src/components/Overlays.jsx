@@ -61,68 +61,26 @@ export function ConfirmDialog() {
   );
 }
 
+// Slim rest bar pinned to the bottom. Does not block the screen.
 export function RestTimerOverlay() {
   const { rest, skipRestTimer, addRestTime } = useUI();
+  if (!rest.active) return null;
   const pct = rest.total ? (rest.remaining / rest.total) * 100 : 0;
   return (
-    <Dialog open={rest.active} fullScreen sx={{ zIndex: 1550 }} slotProps={{ paper: { sx: { bgcolor: 'background.default', alignItems: 'center', justifyContent: 'center', gap: 4 } } }}
-      aria-label="Rest timer">
-      <Box className="rest-timer-overlay active" role="timer" sx={{ position: 'relative', display: 'inline-flex' }}>
-        <CircularProgress variant="determinate" value={100} size={240} thickness={2.5} sx={{ color: 'divider', position: 'absolute' }} />
-        <CircularProgress variant="determinate" value={pct} size={240} thickness={2.5} />
-        <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
-          <Box>
-            <Typography sx={{ fontFamily: MONO, fontSize: 52, fontWeight: 500, lineHeight: 1 }}>{formatMinSec(rest.remaining)}</Typography>
-            <Typography color="text.secondary" sx={{ mt: 1 }}>Rest time</Typography>
-          </Box>
-        </Box>
+    <Box role="timer" aria-label="Rest timer" sx={{
+      position: 'fixed', zIndex: 1300, left: { xs: 12, md: 268 }, right: 12, mx: 'auto', maxWidth: 560,
+      bottom: 'calc(12px + env(safe-area-inset-bottom))', borderRadius: 4, overflow: 'hidden',
+      bgcolor: 'surfaceHigh', boxShadow: '0 8px 24px rgba(0,0,0,.35)', border: 1, borderColor: 'divider'
+    }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 2, pr: 1, py: 1 }}>
+        <Typography color="text.secondary" sx={{ fontSize: 14 }}>Rest</Typography>
+        <Typography sx={{ fontFamily: MONO, fontSize: 28, fontWeight: 500, flex: 1 }}>{formatMinSec(rest.remaining)}</Typography>
+        <Button color="inherit" onClick={() => addRestTime(15)} sx={{ minHeight: 44 }}>+15s</Button>
+        <Button variant="contained" onClick={skipRestTimer} sx={{ minHeight: 44 }}>Skip</Button>
       </Box>
-      <Stack direction="row" spacing={2}>
-        <Button variant="outlined" color="inherit" startIcon={<Icon name="skip-forward" />} onClick={skipRestTimer}>Skip</Button>
-        <Button variant="contained" startIcon={<Icon name="plus" />} onClick={() => addRestTime(15)}>+15s</Button>
-      </Stack>
-    </Dialog>
+      <Box sx={{ height: 4, bgcolor: 'action.hover' }}>
+        <Box sx={{ height: '100%', width: `${pct}%`, bgcolor: 'primary.main', transition: 'width 1s linear' }} />
+      </Box>
+    </Box>
   );
 }
-
-const STEPS = [
-  { page: 'workouts', text: 'Create your first routine here' },
-  { page: 'library', text: 'Browse the library and add exercises to routines' },
-  { page: 'progress', text: 'Track progress and personal records here' }
-];
-
-export function Onboarding() {
-  const data = useData();
-  const [idx, setIdx] = useState(0);
-  const [pos, setPos] = useState(null);
-
-  const visible = !data.onboardingComplete && window.innerWidth > 900 && idx < STEPS.length;
-
-  useLayoutEffect(() => {
-    if (!visible) return;
-    const el = document.querySelector(`.sidebar-nav-item[data-page="${STEPS[idx].page}"]`);
-    if (!el) { setIdx(i => i + 1); return; }
-    const r = el.getBoundingClientRect();
-    setPos({ top: r.top + window.scrollY - 10, left: r.right + 16 });
-  }, [visible, idx]);
-
-  // Finished or skipped → remember it
-  useEffect(() => {
-    if (!data.onboardingComplete && idx >= STEPS.length) completeOnboarding();
-  }, [idx, data.onboardingComplete]);
-
-  if (!visible || !pos) return null;
-  return (
-    <Paper elevation={6} sx={{ position: 'absolute', zIndex: 1400, top: pos.top, left: pos.left, p: 2, width: 260, borderRadius: 4 }}>
-      <Typography sx={{ mb: 1.5 }}>{STEPS[idx].text}</Typography>
-      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-        <Button size="small" color="inherit" onClick={() => completeOnboarding()}>Skip</Button>
-        <Button size="small" variant="contained" onClick={() => setIdx(idx + 1)}>
-          {idx < STEPS.length - 1 ? 'Next' : 'Done'}
-        </Button>
-      </Stack>
-    </Paper>
-  );
-}
-
-export { Modal };

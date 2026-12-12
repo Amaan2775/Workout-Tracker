@@ -3,6 +3,46 @@ import {
   generateId, getActiveSession, getSessions, saveActiveSession
 } from './storage.js';
 
+// One exercise block for a live session, prefilled from the slot and the last time it was done
+function buildExercise(slot, sessions) {
+  const ex = getExerciseById(slot.exerciseId);
+
+  // Most recent earlier performance of this exercise, shown in the "Prev" column
+  let previousSets = null;
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    const prev = sessions[i].exercises.find(e => e.exerciseId === slot.exerciseId);
+    if (prev) { previousSets = prev.sets; break; }
+  }
+
+  return {
+    exerciseId: slot.exerciseId,
+    name: ex ? ex.name : 'Unknown',
+    muscleGroup: ex ? ex.muscleGroup : '',
+    timeBased: getTracking(ex) === 'time',
+    tracking: getTracking(ex),
+    targetSets: slot.sets,
+    targetReps: slot.reps,
+    targetDuration: slot.duration,
+    rest: slot.rest,
+    previousSets,
+    sets: Array.from({ length: slot.sets }, (_, i) => ({
+      reps: slot.reps || 0,
+      // Start from last time's load (or Light for bands)
+      weight: (previousSets && previousSets[i] && previousSets[i].weight) || (getTracking(ex) === 'band' ? 2 : 0),
+      duration: slot.duration || 0,
+      completed: false
+    }))
+  };
+}
+
+// Add an exercise (3 default sets) to the running session
+export function addExerciseToSession(exerciseId) {
+  const ex = getExerciseById(exerciseId);
+  const timed = getTracking(ex) === 'time';
+  const slot = { exerciseId, sets: 3, reps: timed ? null : 10, duration: timed ? 30 : null, rest: null };
+  return updateActiveSession(s => { s.exercises.push(buildExercise(slot, getSessions())); });
+}
+
 // Build and persist a fresh active session from a routine
 export function beginSession(routine) {
   const sessions = getSessions();
@@ -15,36 +55,7 @@ export function beginSession(routine) {
     date: new Date().toISOString(),
     startedAt: Date.now(),
     duration: 0,
-    exercises: (routine.exercises || []).map(slot => {
-      const ex = getExerciseById(slot.exerciseId);
-
-      // Most recent earlier performance of this exercise, shown in the "Prev" column
-      let previousSets = null;
-      for (let i = sessions.length - 1; i >= 0; i--) {
-        const prev = sessions[i].exercises.find(e => e.exerciseId === slot.exerciseId);
-        if (prev) { previousSets = prev.sets; break; }
-      }
-
-      return {
-        exerciseId: slot.exerciseId,
-        name: ex ? ex.name : 'Unknown',
-        muscleGroup: ex ? ex.muscleGroup : '',
-        timeBased: getTracking(ex) === 'time',
-        tracking: getTracking(ex),
-        targetSets: slot.sets,
-        targetReps: slot.reps,
-        targetDuration: slot.duration,
-        rest: slot.rest,
-        previousSets,
-        sets: Array.from({ length: slot.sets }, (_, i) => ({
-          reps: slot.reps || 0,
-          // Start from last time's load (or Light for bands)
-          weight: (previousSets && previousSets[i] && previousSets[i].weight) || (getTracking(ex) === 'band' ? 2 : 0),
-          duration: slot.duration || 0,
-          completed: false
-        }))
-      };
-    }),
+    exercises: (routine.exercises || []).map(slot => buildExercise(slot, sessions)),
     notes: '',
     prs: []
   };

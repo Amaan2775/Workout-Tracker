@@ -1,3 +1,7 @@
+import KeyboardArrowUpRounded from '@mui/icons-material/KeyboardArrowUpRounded';
+import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
+import RemoveRounded from '@mui/icons-material/RemoveRounded';
+import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import HomeRounded from '@mui/icons-material/HomeRounded';
 import AssignmentRounded from '@mui/icons-material/AssignmentRounded';
 import MenuBookRounded from '@mui/icons-material/MenuBookRounded';
@@ -49,7 +53,7 @@ const ICONS = {
   'heart-pulse': MonitorHeartOutlined, calendar: CalendarMonthRounded, ruler: StraightenRounded,
   download: DownloadRounded, upload: UploadRounded, 'file-text': PictureAsPdfOutlined, 'skip-forward': SkipNextRounded,
   'circle-alert': ErrorOutlineRounded, info: InfoOutlined, 'triangle-alert': WarningAmberRounded,
-  'circle-help': HelpOutlineRounded, dumbbell: FitnessCenterRounded, play: PlayArrowRounded,
+  'chevron-up': KeyboardArrowUpRounded, 'chevron-down': KeyboardArrowDownRounded, minus: RemoveRounded, 'arrow-left': ArrowBackRounded, 'circle-help': HelpOutlineRounded, dumbbell: FitnessCenterRounded, play: PlayArrowRounded,
   flame: LocalFireDepartmentRounded, person: PersonRounded, trophy: EmojiEventsOutlined
 };
 

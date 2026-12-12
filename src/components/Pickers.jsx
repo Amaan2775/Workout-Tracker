@@ -8,15 +8,12 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
-import { MUSCLE_GROUPS, getAllExercises, getExerciseById, getTracking } from '../data/exerciseLibrary.js';
-import { getSettings, saveRoutine } from '../lib/storage.js';
-import { newRoutineSlot } from '../lib/stats.js';
+import { MUSCLE_GROUPS, getAllExercises, getTracking } from '../data/exerciseLibrary.js';
 import Icon from './Icon.jsx';
 import Modal from './Modal.jsx';
+import CustomExerciseModal from './CustomExercise.jsx';
 import { MuscleBadge, MuscleIcon } from './Muscle.jsx';
-import { Empty } from './ui.jsx';
 
 export function FilterChips({ options, value, onChange }) {
   return (
@@ -29,11 +26,12 @@ export function FilterChips({ options, value, onChange }) {
   );
 }
 
-// Choose an exercise (used by the routine editor)
+// Choose an exercise (routine editor and live workout)
 export function ExercisePicker({ open, onClose, onSelect }) {
   useData(); // re-render when custom exercises change
   const [group, setGroup] = useState('All');
   const [search, setSearch] = useState('');
+  const [creating, setCreating] = useState(false);
 
   const list = getAllExercises().filter(ex => {
     if (group !== 'All' && ex.muscleGroup !== group) return false;
@@ -59,42 +57,9 @@ export function ExercisePicker({ open, onClose, onSelect }) {
           </ListItemButton>
         ))}
       </List>
-    </Modal>
-  );
-}
-
-// Choose a routine to append an exercise to (used by the library)
-export function RoutinePicker({ exerciseId, onClose }) {
-  const { routines } = useData();
-  const { showToast, setPage } = useUI();
-
-  const add = (routine) => {
-    const ex = getExerciseById(exerciseId);
-    if (ex) {
-      saveRoutine({ ...routine, exercises: [...(routine.exercises || []), newRoutineSlot(ex, getSettings().defaultRest)] });
-      showToast(`Added to ${routine.name}`, 'success');
-    }
-    onClose();
-  };
-
-  return (
-    <Modal open={!!exerciseId} onClose={onClose} title="Select routine" maxWidth={420} zIndex={1450}>
-      {routines.length === 0 ? (
-        <Empty icon="dumbbell" text="No routines available. Create a routine first in the Workouts tab.">
-          <Button variant="contained" size="small" onClick={() => { onClose(); setPage('workouts'); }}>Go to Workouts</Button>
-        </Empty>
-      ) : (
-        <>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Select a routine to add this exercise to:</Typography>
-          <List disablePadding sx={{ maxHeight: 320, overflowY: 'auto' }}>
-            {routines.map(r => (
-              <ListItemButton key={r.id} sx={{ borderRadius: 3, gap: 1.5 }} onClick={() => add(r)}>
-                <Icon name="clipboard-list" /><ListItemText primary={r.name} />
-              </ListItemButton>
-            ))}
-          </List>
-        </>
-      )}
+      {list.length === 0 && <Typography color="text.secondary" sx={{ textAlign: 'center', py: 3 }}>No match.</Typography>}
+      <Button fullWidth startIcon={<Icon name="plus" />} sx={{ mt: 1.5 }} onClick={() => setCreating(true)}>Create exercise</Button>
+      <CustomExerciseModal open={creating} onClose={() => setCreating(false)} zIndex={1500} />
     </Modal>
   );
 }

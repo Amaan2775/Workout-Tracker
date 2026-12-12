@@ -6,21 +6,21 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
-import Paper from '@mui/material/Paper';
-import BottomNavigation from '@mui/material/BottomNavigation';
-import BottomNavigationAction from '@mui/material/BottomNavigationAction';
+import Button from '@mui/material/Button';
 import { useUI } from '../context/UIContext.jsx';
 import Icon from './Icon.jsx';
+import { useData } from '../lib/useData.js';
+import { getActiveSession, getAllData } from '../lib/storage.js';
+import { pickNextRoutine } from '../lib/stats.js';
+import { startWorkout } from '../lib/startWorkout.js';
 
 export const DRAWER_WIDTH = 256;
 
 const NAV = [
-  { page: 'dashboard', icon: 'home', label: 'Dashboard', short: 'Home' },
-  { page: 'workouts', icon: 'clipboard-list', label: 'Workouts', short: 'Workouts' },
-  { page: 'library', icon: 'book-open', label: 'Library', short: 'Library' },
-  { page: 'progress', icon: 'bar-chart', label: 'Progress', short: 'Progress' },
-  { page: 'profile', icon: 'person', label: 'Profile', short: 'Profile' },
-  { page: 'settings', icon: 'settings', label: 'Settings', short: 'Settings' }
+  { page: 'today', icon: 'home', label: 'Today' },
+  { page: 'routines', icon: 'clipboard-list', label: 'Routines' },
+  { page: 'progress', icon: 'bar-chart', label: 'Progress' },
+  { page: 'me', icon: 'person', label: 'Me' }
 ];
 
 export function ThemeToggle({ id }) {
@@ -34,7 +34,9 @@ export function ThemeToggle({ id }) {
 }
 
 export function Sidebar() {
-  const { page, setPage } = useUI();
+  const ui = useUI();
+  const { page, setPage } = ui;
+  useData();
   return (
     <Drawer variant="permanent" sx={{
       display: { xs: 'none', md: 'block' }, width: DRAWER_WIDTH, flexShrink: 0,
@@ -60,24 +62,71 @@ export function Sidebar() {
           </ListItemButton>
         ))}
       </List>
+      <Button variant="contained" size="large" startIcon={<Icon name="play" />} onClick={() => startFromNav(ui)} sx={{ mt: 2, minHeight: 52 }}>
+        {getActiveSession() ? 'Resume workout' : 'Start workout'}
+      </Button>
       <Box sx={{ mt: 'auto', p: 1 }}><ThemeToggle id="sidebar-theme-toggle" /></Box>
     </Drawer>
   );
 }
 
-export function BottomNav() {
-  const { page, setPage } = useUI();
+// Start (or resume) from anywhere: resume the active session, else next routine, else empty workout.
+function startFromNav(ui) {
+  if (getActiveSession()) { ui.setPage('workout'); return; }
+  const { routines, sessions } = getAllData();
+  const next = pickNextRoutine(routines, sessions);
+  startWorkout(ui, next ? next.routine : null);
+}
+
+function NavTab({ n, page, setPage }) {
+  const on = page === n.page;
   return (
-    <Paper elevation={0} component="nav" aria-label="Main" square sx={{
-      display: { xs: 'block', md: 'none' }, position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 1100,
-      borderTop: 1, borderColor: 'divider', pb: 'env(safe-area-inset-bottom)', bgcolor: 'surfaceHigh'
+    <Box component="button" type="button" data-page={n.page} className="bottom-nav-item" aria-label={n.label} title={n.label}
+      aria-current={on ? 'page' : undefined} onClick={() => setPage(n.page)}
+      sx={{
+        all: 'unset', boxSizing: 'border-box', cursor: 'pointer', flex: 1, minHeight: 56, display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center', gap: '4px', color: on ? 'text.primary' : 'text.secondary',
+        borderRadius: 999, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' }
+      }}>
+      <Icon name={n.icon} size={26} />
+      <Box sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: on ? 'primary.main' : 'transparent' }} />
+    </Box>
+  );
+}
+
+export function BottomNav() {
+  const ui = useUI();
+  const { page, setPage } = ui;
+  const active = !!useData().activeSession;
+  if (page === 'workout') return null;
+  const BTN = 64;
+  const [l1, l2, r1, r2] = NAV;
+  return (
+    <Box component="nav" aria-label="Main" sx={{
+      display: { xs: 'block', md: 'none' }, position: 'fixed', left: 16, right: 16, zIndex: 1100,
+      bottom: 'calc(12px + env(safe-area-inset-bottom))', height: 64, maxWidth: 480, mx: 'auto'
     }}>
-      <BottomNavigation value={page} onChange={(_, v) => setPage(v)} showLabels sx={{ bgcolor: 'transparent' }}>
-        {NAV.map(n => (
-          <BottomNavigationAction key={n.page} value={n.page} label={n.short} data-page={n.page}
-            className="bottom-nav-item" icon={<Icon name={n.icon} size={24} />} />
-        ))}
-      </BottomNavigation>
-    </Paper>
+      <Box sx={{
+        position: 'absolute', inset: 0, borderRadius: 999, bgcolor: 'surfaceHigh', boxShadow: '0 6px 20px rgba(0,0,0,.28)',
+        // notch cut out around the center button
+        WebkitMask: `radial-gradient(circle ${BTN / 2 + 8}px at 50% 0, transparent 98%, #000 100%)`,
+        mask: `radial-gradient(circle ${BTN / 2 + 8}px at 50% 0, transparent 98%, #000 100%)`
+      }} />
+      <Box sx={{ position: 'relative', height: '100%', display: 'flex', alignItems: 'center', px: 1 }}>
+        <NavTab n={l1} page={page} setPage={setPage} />
+        <NavTab n={l2} page={page} setPage={setPage} />
+        <Box sx={{ width: BTN + 8, flexShrink: 0 }} />
+        <NavTab n={r1} page={page} setPage={setPage} />
+        <NavTab n={r2} page={page} setPage={setPage} />
+      </Box>
+      <IconButton id="nav-start" aria-label={active ? 'Resume workout' : 'Start workout'} title={active ? 'Resume workout' : 'Start workout'}
+        onClick={() => startFromNav(ui)}
+        sx={{
+          position: 'absolute', left: '50%', top: -BTN / 2 + 4, width: BTN, height: BTN, ml: `${-BTN / 2}px`, borderRadius: '50%', boxShadow: '0 4px 14px rgba(0,0,0,.35)',
+          bgcolor: 'primary.main', color: 'primary.contrastText', '&:hover': { bgcolor: 'primary.main', filter: 'brightness(1.08)' }
+        }}>
+        <Icon name="play" size={30} />
+      </IconButton>
+    </Box>
   );
 }

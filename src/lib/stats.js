@@ -218,8 +218,8 @@ export function pickNextRoutine(routines, sessions) {
 export function newRoutineSlot(exercise, defaultRest) {
   return {
     exerciseId: exercise.id,
-    sets: 1,
-    reps: getTracking(exercise) === 'time' ? null : 12,
+    sets: 3,
+    reps: getTracking(exercise) === 'time' ? null : 10,
     duration: getTracking(exercise) === 'time' ? 30 : null,
     rest: defaultRest,
     notes: ''

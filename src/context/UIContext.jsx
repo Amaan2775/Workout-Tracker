@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { playBeep } from '../lib/feedback.js';
+import { getActiveSession } from '../lib/storage.js';
 
 const UIContext = createContext(null);
 export const useUI = () => useContext(UIContext);
@@ -27,8 +28,28 @@ function paintTheme(theme) {
 }
 
 export function UIProvider({ children }) {
-  const [page, setPage] = useState('dashboard');
-  const [workoutsTab, setWorkoutsTab] = useState('routines');
+  const [page, setPageState] = useState('today');
+  const pageRef = useRef('today');
+
+  // Pages are history entries, so the phone's back button steps back through them
+  const setPage = useCallback((next) => {
+    if (next === pageRef.current) return;
+    pageRef.current = next;
+    window.history.pushState({ page: next }, '');
+    setPageState(next);
+  }, []);
+
+  useEffect(() => {
+    window.history.replaceState({ page: 'today' }, '');
+    const onPop = (e) => {
+      let next = (e.state && e.state.page) || 'today';
+      if (next === 'workout' && !getActiveSession()) { next = 'today'; window.history.replaceState({ page: next }, ''); }
+      pageRef.current = next;
+      setPageState(next);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // ----- Theme -----
   const [theme, setThemeState] = useState(readStoredTheme);
@@ -121,12 +142,12 @@ export function UIProvider({ children }) {
   }, [rest.active, rest.remaining]);
 
   const value = useMemo(() => ({
-    page, setPage, workoutsTab, setWorkoutsTab,
+    page, setPage,
     theme, chartTheme, setTheme, toggleTheme,
     toasts, showToast,
     confirmCfg, showConfirm, closeConfirm,
     rest, startRestTimer, skipRestTimer, addRestTime
-  }), [page, workoutsTab, theme, chartTheme, setTheme, toggleTheme, toasts, showToast,
+  }), [page, theme, chartTheme, setTheme, toggleTheme, toasts, showToast,
        confirmCfg, showConfirm, closeConfirm, rest, startRestTimer, skipRestTimer, addRestTime]);
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;

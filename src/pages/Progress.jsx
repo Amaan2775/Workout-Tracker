@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import Divider from '@mui/material/Divider';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -17,12 +21,13 @@ import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
 import { bandLabel, getExerciseById, getTracking } from '../data/exerciseLibrary.js';
 import { generateId, saveBodyEntry } from '../lib/storage.js';
-import { calculateLongestStreak, calculateStreak, getLoggedExercises, getPRData, getPRHistory } from '../lib/stats.js';
+import { calculateLongestStreak, calculateStreak, getLoggedExercises, getPRData, getRecentSessions } from '../lib/stats.js';
 import { bodyWeightConfig, consistencyConfig, durationConfig, radarConfig, strengthConfig } from '../lib/chartConfigs.js';
 import { formatDate, formatDuration, lengthUnit, timeAgo, weightUnit } from '../lib/format.js';
 import Icon from '../components/Icon.jsx';
 import ChartCanvas from '../components/ChartCanvas.jsx';
 import NumField from '../components/NumField.jsx';
+import Heatmap from '../components/Heatmap.jsx';
 import { PageHeader, Panel, SectionTitle } from '../components/ui.jsx';
 import { MONO } from '../theme/theme.js';
 
@@ -39,67 +44,32 @@ function Toggle({ options, value, onChange, ...rest }) {
   );
 }
 
-const METRICS = {
-  weight: [['weight', 'Weight'], ['volume', 'Volume'], ['reps', 'Reps'], ['sets', 'Sets']],
-  reps: [['reps', 'Reps'], ['sets', 'Sets']],
-  band: [['weight', 'Band'], ['reps', 'Reps'], ['sets', 'Sets']],
-  time: [['duration', 'Seconds'], ['sets', 'Sets']]
-};
+const FIRST_METRIC = { weight: 'weight', reps: 'reps', band: 'weight', time: 'duration' };
 
+// One chart for one exercise, latest exercise by default
 function Strength({ sessions, unit }) {
   const exercises = getLoggedExercises(sessions);
-  const [exerciseId, setExerciseId] = useState('');
-  const [range, setRange] = useState('1M');
-  const [chosenMetric, setMetric] = useState('weight');
+  const last = sessions[sessions.length - 1];
+  const fallback = last && last.exercises[0] ? last.exercises[0].exerciseId : '';
+  const [picked, setExerciseId] = useState('');
+  const [range, setRange] = useState('3M');
+  const exerciseId = picked || fallback;
   const tracking = exerciseId ? getTracking(getExerciseById(exerciseId)) : 'weight';
-  const metrics = METRICS[tracking];
-  const metric = metrics.some(([k]) => k === chosenMetric) ? chosenMetric : metrics[0][0];
-  const history = exerciseId ? getPRHistory(sessions, exerciseId).reverse() : [];
+  const metric = FIRST_METRIC[tracking];
 
-  const cols = {
-    weight: [['Reps', h => h.reps], ['Weight', h => `${h.weight} ${unit}`], ['Volume', h => h.volume]],
-    reps: [['Reps', h => h.reps], ['Sets', h => h.sets]],
-    band: [['Reps', h => h.reps], ['Band', h => bandLabel(h.weight)]],
-    time: [['Seconds', h => h.duration], ['Sets', h => h.sets]]
-  }[tracking];
+  if (!exerciseId) return <Panel><Typography color="text.secondary">Finish a workout to see your progress here.</Typography></Panel>;
 
   return (
-    <>
-      <SectionTitle icon="dumbbell">Strength progress</SectionTitle>
-      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
-        <TextField select label="Exercise" value={exerciseId} onChange={e => setExerciseId(e.target.value)} sx={{ minWidth: 220 }}
-          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
-          <MenuItem value=""><em>Select exercise</em></MenuItem>
+    <Panel>
+      <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
+        <TextField select size="small" aria-label="Exercise" value={exerciseId} onChange={e => setExerciseId(e.target.value)} sx={{ minWidth: 200, flex: 1 }}>
           {exercises.map(ex => <MenuItem key={ex.id} value={ex.id}>{ex.name}</MenuItem>)}
         </TextField>
-        <Toggle options={['1W', '1M', '2M', '3M', '6M', '1Y']} value={range} onChange={setRange} />
-        <Toggle options={metrics} value={metric} onChange={setMetric} />
+        <Toggle options={['1M', '3M', '6M', '1Y']} value={range} onChange={setRange} />
       </Box>
-      <Panel>
-        <ChartCanvas height={300} deps={[sessions, exerciseId, range, metric, unit]}
-          build={(c) => exerciseId ? strengthConfig(c, sessions, exerciseId, range, metric, unit, tracking) : null} />
-      </Panel>
-
-      <Panel title="PR history" sx={{ mt: 2 }}>
-        <Box sx={{ overflowX: 'auto' }}>
-          <Table size="small" sx={{ minWidth: 360 }}>
-            <TableHead><TableRow><TableCell>Date</TableCell>{cols.map(([l]) => <TableCell key={l}>{l}</TableCell>)}</TableRow></TableHead>
-            <TableBody>
-              {history.length === 0 ? (
-                <TableRow><TableCell colSpan={cols.length + 1} align="center" sx={{ color: 'text.secondary', py: 4 }}>
-                  {exerciseId ? 'No history for this exercise.' : 'Select an exercise to view PR history'}
-                </TableCell></TableRow>
-              ) : history.map((h, i) => (
-                <TableRow key={i} sx={h.isPR ? { bgcolor: 'color-mix(in srgb, var(--accent) 12%, transparent)' } : undefined}>
-                  <TableCell sx={{ fontSize: 12 }}>{formatDate(h.date)}</TableCell>
-                  {cols.map(([l, get]) => <TableCell key={l} sx={{ fontFamily: MONO }}>{get(h)}</TableCell>)}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Box>
-      </Panel>
-    </>
+      <ChartCanvas height={260} deps={[sessions, exerciseId, range, unit]}
+        build={(c) => strengthConfig(c, sessions, exerciseId, range, metric, unit, tracking)} />
+    </Panel>
   );
 }
 
@@ -228,46 +198,50 @@ function Body({ progress, settings }) {
 }
 
 function Records({ sessions, unit }) {
-  const [sort, setSort] = useState('recent');
-  const prs = getPRData(sessions).sort((a, b) => {
-    if (sort === 'name') return a.name.localeCompare(b.name);
-    if (sort === 'category') return a.muscleGroup.localeCompare(b.muscleGroup);
-    return new Date(b.date) - new Date(a.date);
-  });
-  const Val = ({ label, children }) => (
-    <Box><Typography variant="caption" color="text.secondary">{label}</Typography><Typography sx={{ fontFamily: MONO, fontSize: 22, fontWeight: 500 }}>{children}</Typography></Box>
-  );
-
+  const prs = getPRData(sessions).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const best = (pr) => {
+    if (pr.tracking === 'time') return `${pr.bestDuration} s`;
+    if (pr.tracking === 'band') return `${bandLabel(pr.bestWeight)}, ${pr.bestReps} reps`;
+    return pr.bestWeight > 0 ? `${pr.bestWeight} ${unit} x ${pr.bestReps}` : `${pr.bestReps} reps`;
+  };
   return (
     <>
-      <SectionTitle icon="trophy">Personal records</SectionTitle>
-      <TextField select label="Sort by" value={sort} onChange={e => setSort(e.target.value)} sx={{ mb: 2, minWidth: 180 }}>
-        <MenuItem value="recent">Recent PR</MenuItem><MenuItem value="name">Exercise name</MenuItem><MenuItem value="category">Category</MenuItem>
-      </TextField>
-      <Grid container spacing={2}>
-        {prs.length === 0 && <Grid size={12}><Typography color="text.secondary" variant="body2">No PRs recorded yet.</Typography></Grid>}
-        {prs.map(pr => (
-          <Grid key={pr.exerciseId} size={{ xs: 12, sm: 6, md: 4 }}>
-            <Panel sx={{ borderColor: pr.isRecent ? 'primary.main' : 'divider' }}>
-              <Typography variant="h5" sx={{ mb: 1.5 }}>{pr.name}</Typography>
-              <Box sx={{ display: 'flex', gap: 4 }}>
-                {pr.tracking === 'time' ? <Val label="Best time">{pr.bestDuration} s</Val> : (
-                  <>
-                    {pr.tracking === 'band' ? <Val label="Best band">{bandLabel(pr.bestWeight)}</Val>
-                      : (pr.tracking === 'weight' || pr.bestWeight > 0) && <Val label="Best weight">{pr.bestWeight} {unit}</Val>}
-                    <Val label="Best reps">{pr.bestReps}</Val>
-                  </>
-                )}
-              </Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1.5 }}>
+      <SectionTitle icon="trophy">Records</SectionTitle>
+      <Panel sx={{ p: { xs: 1.5, sm: 2 } }}>
+        {prs.length === 0 && <Typography color="text.secondary" variant="body2" sx={{ p: 1 }}>No records yet. They show up as you train.</Typography>}
+        {prs.map((pr, i) => (
+          <Box key={pr.exerciseId}>
+            {i > 0 && <Divider />}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1.25, px: 0.5 }}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography sx={{ fontWeight: 600 }} noWrap>{pr.name}</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>{timeAgo(pr.date)}</Typography>
-                {pr.isRecent && <Chip size="small" color="primary" icon={<Icon name="trophy" size={14} />} label="Recent PR" />}
               </Box>
-            </Panel>
-          </Grid>
+              <Typography sx={{ fontFamily: MONO, fontWeight: 600, color: pr.isRecent ? 'primary.main' : 'text.primary' }}>{best(pr)}</Typography>
+            </Box>
+          </Box>
         ))}
-      </Grid>
+      </Panel>
     </>
+  );
+}
+
+function Recent({ sessions }) {
+  const recent = getRecentSessions(sessions, 5);
+  return (
+    <Panel title="Recent workouts">
+      {recent.length === 0 && <Typography color="text.secondary" variant="body2">Nothing yet.</Typography>}
+      {recent.map((s, i) => (
+        <Box key={s.id}>
+          {i > 0 && <Divider />}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1.25 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO, minWidth: 72 }}>{timeAgo(s.date)}</Typography>
+            <Typography sx={{ fontWeight: 600, flex: 1, minWidth: 0 }} noWrap>{s.routineName || 'Workout'}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>{formatDuration(s.duration || 0)}</Typography>
+          </Box>
+        </Box>
+      ))}
+    </Panel>
   );
 }
 
@@ -278,10 +252,20 @@ export default function Progress() {
     <Box id="page-progress">
       <PageHeader title="Progress" />
       <Strength sessions={sessions} unit={unit} />
-      <Consistency sessions={sessions} />
-      <Focus sessions={sessions} />
-      <Body progress={bodyProgress} settings={settings} />
       <Records sessions={sessions} unit={unit} />
+
+      <Accordion disableGutters variant="outlined" sx={{ mt: 3, borderRadius: 3, '&:before': { display: 'none' }, bgcolor: 'background.paper' }}>
+        <AccordionSummary expandIcon={<Icon name="chevron-down" />} sx={{ minHeight: 56 }}>
+          <Typography variant="h5">More stats</Typography>
+        </AccordionSummary>
+        <AccordionDetails sx={{ pt: 0 }}>
+          <Panel title="Last 12 weeks" sx={{ mb: 2 }}><Heatmap sessions={sessions} /></Panel>
+          <Recent sessions={sessions} />
+          <Consistency sessions={sessions} />
+          <Focus sessions={sessions} />
+          <Body progress={bodyProgress} settings={settings} />
+        </AccordionDetails>
+      </Accordion>
     </Box>
   );
 }

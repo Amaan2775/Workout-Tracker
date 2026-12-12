@@ -27,7 +27,7 @@ function Row({ label, desc, children, last }) {
   );
 }
 
-export default function Settings() {
+export default function Settings({ embedded }) {
   const { settings } = useData();
   const { theme, setTheme, showToast, showConfirm } = useUI();
   const fileRef = useRef(null);
@@ -67,7 +67,7 @@ export default function Settings() {
 
   return (
     <Box id="page-settings">
-      <PageHeader title="Settings" />
+      {!embedded && <PageHeader title="Settings" />}
 
       <Section title="Appearance">
         <Row label="Theme" desc="Bordeaux (dark) or Oat (light)" last>
