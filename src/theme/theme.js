@@ -1,78 +1,85 @@
 import { createTheme } from '@mui/material/styles';
 
-// Bordeaux (dark): bordeaux 60 / stone grey 30 / lime 10.  Oat (light): oat 60 / forest 30 / tomato 10.
+// "Swiss Grid, soft border": flat surfaces, 1px hairlines, one cobalt accent, no shadows.
+// Keys 'bordeaux' (dark) and 'oat' (light) are historical; they stay so saved theme settings still work.
 const PALETTES = {
   bordeaux: {
     mode: 'dark',
-    primary: { main: '#D4FF1A', contrastText: '#1A2000' },
-    secondary: { main: '#A9A6A1', contrastText: '#241017' },
-    background: { default: '#4A1824', paper: '#5A2230' },
-    surfaceHigh: '#692C3A',
-    text: { primary: '#F5ECEE', secondary: '#D8C7CB', disabled: '#BFA6AD' },
-    divider: 'rgba(245, 236, 238, 0.16)',
-    success: { main: '#5DB88F' },
-    warning: { main: '#D9A441' },
-    error: { main: '#FF8A7A', contrastText: '#2A0A06' },
-    accentText: '#D4FF1A'
+    primary: { main: '#60A5FA', contrastText: '#081E4A' },
+    primaryContainer: { main: '#1E3A8A', contrastText: '#DBEAFE' },
+    secondary: { main: '#94A3B8', contrastText: '#0F172A' },
+    background: { default: '#0F1115', paper: '#161920' },
+    surfaceHigh: '#1D212B',
+    text: { primary: '#F1F3F7', secondary: '#A3AAB8', disabled: '#6B7280' },
+    divider: '#2C3240',
+    success: { main: '#4ADE80', contrastText: '#052E16' },
+    warning: { main: '#FBBF24', contrastText: '#451A03' },
+    error: { main: '#F87171', contrastText: '#450A0A' },
+    accentText: '#60A5FA'
   },
   oat: {
     mode: 'light',
-    primary: { main: '#F2462E', contrastText: '#1A0805' },
-    secondary: { main: '#1D4A35', contrastText: '#F7F1E8' },
-    background: { default: '#EEE5DA', paper: '#F7F1E8' },
-    surfaceHigh: '#E5DACC',
-    text: { primary: '#14281F', secondary: '#1D4A35', disabled: '#4F6258' },
-    divider: 'rgba(29, 74, 53, 0.16)',
-    success: { main: '#2F8A63' },
-    warning: { main: '#9A6A0C' },
-    error: { main: '#B3281B', contrastText: '#FFFFFF' },
-    accentText: '#BF2A14'
+    primary: { main: '#1D4ED8', contrastText: '#FFFFFF' },
+    primaryContainer: { main: '#DBEAFE', contrastText: '#1E3A8A' },
+    secondary: { main: '#475569', contrastText: '#FFFFFF' },
+    background: { default: '#F4F5F7', paper: '#FFFFFF' },
+    surfaceHigh: '#ECEEF2',
+    text: { primary: '#111318', secondary: '#474D59', disabled: '#6B7280' },
+    divider: '#D4D8E0',
+    success: { main: '#15803D', contrastText: '#FFFFFF' },
+    warning: { main: '#B45309', contrastText: '#FFFFFF' },
+    error: { main: '#B91C1C', contrastText: '#FFFFFF' },
+    accentText: '#1D4ED8'
   }
 };
 
-const font = "'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-const mono = "'Geist Mono Variable', 'Geist Mono', ui-monospace, Menlo, Consolas, monospace";
+const font = "'Instrument Sans Variable', 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const mono = "'Red Hat Mono Variable', 'Red Hat Mono', ui-monospace, Menlo, Consolas, monospace";
 
 export function makeTheme(name) {
   const p = PALETTES[name] || PALETTES.bordeaux;
   return createTheme({
-    palette: {
-      mode: p.mode,
-      primary: p.primary, secondary: p.secondary, background: p.background,
-      text: p.text, divider: p.divider, success: p.success, warning: p.warning, error: p.error,
-      surfaceHigh: p.surfaceHigh, accentText: p.accentText
-    },
-    shape: { borderRadius: 16 },
+    palette: p,
+    // sx borderRadius numbers are multiples of this: 2 = 8px, 3 = 12px, 4 = 16px
+    shape: { borderRadius: 4 },
     typography: {
       fontFamily: font,
       fontWeightMedium: 500,
-      h1: { fontSize: '2rem', fontWeight: 600, letterSpacing: '-0.02em' },
-      h2: { fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.02em' },
-      h3: { fontSize: '1.25rem', fontWeight: 600 },
-      h4: { fontSize: '1.125rem', fontWeight: 600 },
-      h5: { fontSize: '1rem', fontWeight: 600 },
+      h1: { fontSize: '1.75rem', lineHeight: 1.15, fontWeight: 700, letterSpacing: '-0.5px' },
+      h2: { fontSize: '1.375rem', lineHeight: 1.27, fontWeight: 700, letterSpacing: '-0.3px' },
+      h3: { fontSize: '1.375rem', lineHeight: 1.27, fontWeight: 700, letterSpacing: '-0.3px' },
+      h4: { fontSize: '1.125rem', fontWeight: 600, letterSpacing: '-0.2px' },
+      h5: { fontSize: '0.9375rem', fontWeight: 600 },
       h6: { fontSize: '0.9375rem', fontWeight: 600 },
+      body1: { fontSize: '0.9375rem', lineHeight: 1.47 },
+      body2: { fontSize: '0.875rem', lineHeight: 1.43 },
       button: { textTransform: 'none', fontWeight: 600 },
       mono: { fontFamily: mono, fontVariantNumeric: 'tabular-nums' }
     },
+    transitions: { duration: { enteringScreen: 200, leavingScreen: 200 } },
     components: {
       MuiCssBaseline: { styleOverrides: { body: { backgroundColor: p.background.default } } },
       MuiButton: {
         defaultProps: { disableElevation: true },
-        styleOverrides: { root: { borderRadius: 999, minHeight: 40, paddingInline: 20 }, sizeLarge: { minHeight: 52, fontSize: '1rem' }, sizeSmall: { minHeight: 36 } }
+        styleOverrides: {
+          root: { borderRadius: 12, minHeight: 40, paddingInline: 16 },
+          contained: { borderRadius: 999 },
+          sizeLarge: { minHeight: 52, fontSize: '0.9375rem' }, sizeSmall: { minHeight: 36 }
+        }
       },
-      MuiIconButton: { styleOverrides: { root: { borderRadius: 14 } } },
-      MuiCard: { defaultProps: { elevation: 0 }, styleOverrides: { root: { backgroundImage: 'none', backgroundColor: p.background.paper, borderRadius: 24 } } },
+      MuiIconButton: { styleOverrides: { root: { borderRadius: 12 } } },
+      MuiCard: { defaultProps: { elevation: 0 }, styleOverrides: { root: { backgroundImage: 'none', backgroundColor: p.background.paper, borderRadius: 16, border: `1px solid ${p.divider}` } } },
       MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
-      MuiDialog: { styleOverrides: { paper: { borderRadius: 28, backgroundColor: p.background.paper } } },
+      MuiAccordion: { styleOverrides: { root: { borderRadius: 16 } } },
+      MuiAlert: { styleOverrides: { root: { borderRadius: 16 } } },
+      MuiMenu: { styleOverrides: { paper: { borderRadius: 12, border: `1px solid ${p.divider}` } } },
+      MuiDialog: { styleOverrides: { paper: { borderRadius: 20, backgroundColor: p.background.paper, '&.MuiDialog-paperFullScreen': { borderRadius: 0 } } } },
       MuiTextField: { defaultProps: { size: 'small', variant: 'outlined' } },
-      MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 14 }, input: { fontFamily: 'inherit' } } },
+      MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 12, backgroundColor: p.surfaceHigh }, input: { fontFamily: 'inherit' } } },
       MuiSelect: { defaultProps: { size: 'small' } },
-      MuiChip: { styleOverrides: { root: { borderRadius: 10, fontWeight: 500 } } },
+      MuiChip: { styleOverrides: { root: { borderRadius: 999, fontWeight: 500 } } },
       MuiTab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600, minHeight: 44 } } },
-      MuiToggleButton: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600, borderRadius: 999, paddingInline: 16 } } },
-      MuiBottomNavigation: { styleOverrides: { root: { backgroundColor: p.surfaceHigh, height: 72 } } },
-      MuiBottomNavigationAction: { styleOverrides: { root: { minWidth: 56, '&.Mui-selected': { color: p.accentText } }, label: { fontSize: '0.75rem', '&.Mui-selected': { fontSize: '0.75rem' } } } },
+      MuiToggleButton: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600, borderRadius: 12, paddingInline: 16 } } },
       MuiDrawer: { styleOverrides: { paper: { backgroundColor: p.background.paper, backgroundImage: 'none', borderRight: `1px solid ${p.divider}` } } },
       MuiTableCell: { styleOverrides: { root: { borderColor: p.divider } } }
     }

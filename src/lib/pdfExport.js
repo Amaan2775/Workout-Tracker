@@ -1,3 +1,4 @@
+import { shareFile } from './files.js';
 import { getSessions, getSettings } from './storage.js';
 import { calculateStreak, calculateLongestStreak, getPRData } from './stats.js';
 import { formatDuration, formatDateShort, weightUnit } from './format.js';
@@ -76,5 +77,5 @@ export async function exportPDF() {
     }
   }
 
-  doc.save(`workout-report-${now.toISOString().split('T')[0]}.pdf`);
+  await shareFile(doc.output('blob'), `workout-report-${now.toISOString().split('T')[0]}.pdf`, 'application/pdf');
 }

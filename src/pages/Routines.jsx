@@ -12,12 +12,14 @@ import { getExerciseById } from '../data/exerciseLibrary.js';
 import { deleteRoutine, generateId, getRoutineById, getSettings, saveRoutine } from '../lib/storage.js';
 import { startWorkout } from '../lib/startWorkout.js';
 import { newRoutineSlot } from '../lib/stats.js';
+import AiPlan from '../components/AiPlan.jsx';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import NumField from '../components/NumField.jsx';
 import { MuscleDot } from '../components/Muscle.jsx';
 import { ExercisePicker } from '../components/Pickers.jsx';
 import { Empty, PageHeader, Panel } from '../components/ui.jsx';
+import { ProgramCard, ReadyMadeSheet } from '../components/Programs.jsx';
 import { MONO } from '../theme/theme.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -147,12 +149,18 @@ export default function Routines() {
   const { routines } = useData();
   const ui = useUI();
   const [editing, setEditing] = useState(null);
+  const [ready, setReady] = useState(false);
+  const [ai, setAi] = useState(false);
 
   return (
     <Box id="page-routines">
       <PageHeader title="Routines">
+        <Button color="inherit" size="small" sx={{ bgcolor: 'surfaceHigh', border: 1, borderColor: 'divider', px: 1, minWidth: 0 }} startIcon={<Icon name="sparkles" size={18} />} onClick={() => setAi(true)}>AI</Button>
+        <Button id="ready-made-open" color="inherit" size="small" sx={{ bgcolor: 'surfaceHigh', border: 1, borderColor: 'divider', px: 1.25 }} onClick={() => setReady(true)}>Ready-made</Button>
         <Button variant="contained" size="small" startIcon={<Icon name="plus" />} onClick={() => setEditing('new')}>New</Button>
       </PageHeader>
+
+      <ProgramCard />
 
       {routines.length === 0 ? (
         <Empty icon="dumbbell" title="No routines yet" text="Make one, or pick a ready-made routine on Today.">
@@ -160,7 +168,7 @@ export default function Routines() {
         </Empty>
       ) : (
         <Stack spacing={1.5}>
-          {routines.map(routine => {
+          {routines.map((routine, i) => {
             const slots = routine.exercises || [];
             const sets = slots.reduce((sum, e) => sum + (e.sets || 0), 0);
             return (
@@ -175,13 +183,16 @@ export default function Routines() {
                     {plural(slots.length, 'exercise')} · ~{Math.max(5, Math.round(sets * 2))} min
                   </Typography>
                 </Box>
-                <Button variant="contained" startIcon={<Icon name="play" />} sx={{ mr: 2, minHeight: 44 }}
+                <Button variant={i === 0 ? 'contained' : 'outlined'} color={i === 0 ? 'primary' : 'inherit'} startIcon={<Icon name="play" />}
+                  sx={{ mr: 2, minHeight: 48, borderRadius: 999, borderColor: 'divider', ...(i === 0 ? {} : { bgcolor: 'surfaceHigh' }) }}
                   onClick={() => startWorkout(ui, routine)}>Start</Button>
               </Panel>
             );
           })}
         </Stack>
       )}
+      <AiPlan open={ai} onClose={() => setAi(false)} />
+      <ReadyMadeSheet open={ready} onClose={() => setReady(false)} />
       <RoutineEditor routineId={editing} onClose={() => setEditing(null)} />
     </Box>
   );

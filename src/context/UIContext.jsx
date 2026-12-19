@@ -8,7 +8,7 @@ const UIContext = createContext(null);
 export const useUI = () => useContext(UIContext);
 
 export const THEMES = ['bordeaux', 'oat'];
-export const THEME_COLORS = { bordeaux: '#4A1824', oat: '#EEE5DA' };
+export const THEME_COLORS = { bordeaux: '#161920', oat: '#FFFFFF' };
 const THEME_KEY = 'workout-tracker-theme';
 
 export function normalizeTheme(t) {

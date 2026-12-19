@@ -70,9 +70,9 @@ export function RestTimerOverlay() {
   const pct = rest.total ? (rest.remaining / rest.total) * 100 : 0;
   return (
     <Box role="timer" aria-label="Rest timer" sx={{
-      position: 'fixed', zIndex: 1300, left: { xs: 12, md: 268 }, right: 12, mx: 'auto', maxWidth: 560,
-      bottom: 'calc(12px + env(safe-area-inset-bottom))', borderRadius: 4, overflow: 'hidden',
-      bgcolor: 'surfaceHigh', boxShadow: '0 8px 24px rgba(0,0,0,.35)', border: 1, borderColor: 'divider'
+      position: 'fixed', zIndex: 1300, left: { xs: 0, md: 268 }, right: { xs: 0, md: 12 }, mx: 'auto', maxWidth: { md: 560 },
+      bottom: { xs: 0, md: 12 }, borderRadius: { xs: 0, md: 4 }, overflow: 'hidden', pb: { xs: 'env(safe-area-inset-bottom)', md: 0 },
+      bgcolor: 'background.paper', borderStyle: 'solid', borderWidth: { xs: '1px 0 0', md: '1px' }, borderColor: 'divider'
     }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 2, pr: 1, py: 1 }}>
         <Typography color="text.secondary" sx={{ fontSize: 14 }}>Rest</Typography>

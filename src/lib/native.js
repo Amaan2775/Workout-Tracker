@@ -5,6 +5,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { getAllData, subscribe } from './storage.js';
 import { calculateStreak, getThisWeekSessions } from './stats.js';
 import { suggestRoutine } from './suggestions.js';
+import { autoBackupIfDue } from './backup.js';
 
 const native = () => Capacitor.isNativePlatform();
 const Native = registerPlugin('Native');
@@ -108,7 +109,7 @@ function syncWidget(data) {
 export function startNativeSync() {
   if (!native()) return;
   let t = null;
-  const run = () => { const d = getAllData(); syncReminder(d); syncWidget(d); };
+  const run = () => { const d = getAllData(); syncReminder(d); syncWidget(d); autoBackupIfDue(d); };
   run();
   subscribe(() => { clearTimeout(t); t = setTimeout(run, 800); });
 }

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
 import List from '@mui/material/List';
@@ -78,18 +79,25 @@ function startFromNav(ui) {
   startWorkout(ui, next ? next.routine : null);
 }
 
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
 function NavTab({ n, page, setPage }) {
   const on = page === n.page;
   return (
     <Box component="button" type="button" data-page={n.page} className="bottom-nav-item" aria-label={n.label} title={n.label}
       aria-current={on ? 'page' : undefined} onClick={() => setPage(n.page)}
       sx={{
-        all: 'unset', boxSizing: 'border-box', cursor: 'pointer', flex: 1, minHeight: 56, display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center', gap: '4px', color: on ? 'text.primary' : 'text.secondary',
-        borderRadius: 999, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' }
+        all: 'unset', boxSizing: 'border-box', cursor: 'pointer', position: 'relative', minWidth: 0, height: 48,
+        borderRadius: 3, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px',
+        WebkitTapHighlightColor: 'transparent', userSelect: 'none', color: on ? 'primaryContainer.contrastText' : 'text.secondary',
+        transition: `color 300ms ${EASE}`,
+        '&:active > *': { transform: 'scale(0.9)' },
+        '& > *': { transition: `transform 100ms ease-out` },
+        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none', '& > *': { transition: 'none' } }
       }}>
-      <Icon name={n.icon} size={26} />
-      <Box sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: on ? 'primary.main' : 'transparent' }} />
+      <Icon name={n.icon} size={20} />
+      <Box component="span" sx={{ fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap' }}>{n.label}</Box>
     </Box>
   );
 }
@@ -98,35 +106,46 @@ export function BottomNav() {
   const ui = useUI();
   const { page, setPage } = ui;
   const active = !!useData().activeSession;
+  const navRef = useRef(null);
+  const [pill, setPill] = useState(null); // position of the gliding highlight
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const tab = navRef.current && navRef.current.querySelector(`[data-page="${page}"]`);
+      if (tab && tab.offsetWidth) setPill({ x: tab.offsetLeft, w: tab.offsetWidth });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [page]);
+
   if (page === 'workout') return null;
-  const BTN = 64;
   const [l1, l2, r1, r2] = NAV;
+  const label = active ? 'Resume workout' : 'Start workout';
   return (
-    <Box component="nav" aria-label="Main" sx={{
-      display: { xs: 'block', md: 'none' }, position: 'fixed', left: 16, right: 16, zIndex: 1100,
-      bottom: 'calc(12px + env(safe-area-inset-bottom))', height: 64, maxWidth: 480, mx: 'auto'
+    <Box component="nav" ref={navRef} aria-label="Main" sx={{
+      display: { xs: 'grid', md: 'none' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', gap: 0.5,
+      position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 1100, px: 1, pt: 0.5, pb: 'calc(12px + env(safe-area-inset-bottom))',
+      bgcolor: 'background.paper', borderTop: 1, borderColor: 'divider'
     }}>
-      <Box sx={{
-        position: 'absolute', inset: 0, borderRadius: 999, bgcolor: 'surfaceHigh', boxShadow: '0 6px 20px rgba(0,0,0,.28)',
-        // notch cut out around the center button
-        WebkitMask: `radial-gradient(circle ${BTN / 2 + 8}px at 50% 0, transparent 98%, #000 100%)`,
-        mask: `radial-gradient(circle ${BTN / 2 + 8}px at 50% 0, transparent 98%, #000 100%)`
-      }} />
-      <Box sx={{ position: 'relative', height: '100%', display: 'flex', alignItems: 'center', px: 1 }}>
-        <NavTab n={l1} page={page} setPage={setPage} />
-        <NavTab n={l2} page={page} setPage={setPage} />
-        <Box sx={{ width: BTN + 8, flexShrink: 0 }} />
-        <NavTab n={r1} page={page} setPage={setPage} />
-        <NavTab n={r2} page={page} setPage={setPage} />
-      </Box>
-      <IconButton id="nav-start" aria-label={active ? 'Resume workout' : 'Start workout'} title={active ? 'Resume workout' : 'Start workout'}
-        onClick={() => startFromNav(ui)}
+      {pill && (
+        <Box aria-hidden="true" sx={{
+          position: 'absolute', left: 0, top: 4, height: 48, width: pill.w, borderRadius: 3, bgcolor: 'primaryContainer.main',
+          transform: `translateX(${pill.x}px)`, transition: `transform 420ms ${EASE}`,
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' }
+        }} />
+      )}
+      <NavTab n={l1} page={page} setPage={setPage} />
+      <NavTab n={l2} page={page} setPage={setPage} />
+      <IconButton id="nav-start" aria-label={label} title={label} onClick={() => startFromNav(ui)}
         sx={{
-          position: 'absolute', left: '50%', top: -BTN / 2 + 4, width: BTN, height: BTN, ml: `${-BTN / 2}px`, borderRadius: '50%', boxShadow: '0 4px 14px rgba(0,0,0,.35)',
-          bgcolor: 'primary.main', color: 'primary.contrastText', '&:hover': { bgcolor: 'primary.main', filter: 'brightness(1.08)' }
+          width: 48, height: 48, justifySelf: 'center', borderRadius: '50%', bgcolor: 'primary.main', color: 'primary.contrastText',
+          '&:hover': { bgcolor: 'primary.main', filter: 'brightness(1.08)' }
         }}>
-        <Icon name="play" size={30} />
+        <Icon name="play" size={24} />
       </IconButton>
+      <NavTab n={r1} page={page} setPage={setPage} />
+      <NavTab n={r2} page={page} setPage={setPage} />
     </Box>
   );
 }

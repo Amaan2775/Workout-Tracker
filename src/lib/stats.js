@@ -87,7 +87,7 @@ export function getMuscleGroupDistribution(sessions) {
   sessions.forEach(s => {
     s.exercises.forEach(ex => {
       const data = getExerciseById(ex.exerciseId);
-      if (data) counts[data.muscleGroup] = (counts[data.muscleGroup] || 0) + 1;
+      if (data && !data.mobility) counts[data.muscleGroup] = (counts[data.muscleGroup] || 0) + 1;
     });
   });
   return counts;

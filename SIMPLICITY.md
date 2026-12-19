@@ -1,4 +1,4 @@
-# Simplicity spec
+    # Simplicity spec
 
 Goal: a workout tracker anyone can use without thinking. Most trackers feel complicated because they show everything at once and ask for setup before they give value. This app does the opposite: start fast, log fast, hide the rest until it is needed.
 
@@ -18,15 +18,15 @@ The user is standing in a gym or on a living-room floor, one hand free, sweaty, 
 
 ## Tap budget (current versus target)
 
-| Task | Today | Target |
-|---|---|---|
-| Start a workout from the home screen | 3 taps (Start workout, then Start on a routine card, then switch to the Log tab) | **1 tap** |
-| Log a set at the same weight as last time | edit reps, edit weight, tick (3 actions) | **1 tap** (tick; values prefilled) |
-| Log a set with a different weight | 3 actions | **2 taps** (steppers or number pad, then tick) |
-| Finish and save a workout | Finish, summary dialog, Save (3 taps) | **1 tap** to finish, summary appears with Save as the default |
-| Create the first routine | name, category, add exercises one by one, set sets/reps/rest per exercise (10+ actions) | **0**: pick a ready-made routine, or just start an empty workout and add exercises as you go |
-| Add an exercise mid-workout | not possible | **2 taps** (Add exercise, tap one) |
-| See last week's progress | open Progress, scroll through 5 sections | **0**: shown on the home screen |
+| Task                                      | Today                                                                                   | Target                                                                                       |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Start a workout from the home screen      | 3 taps (Start workout, then Start on a routine card, then switch to the Log tab)        | **1 tap**                                                                                    |
+| Log a set at the same weight as last time | edit reps, edit weight, tick (3 actions)                                                | **1 tap** (tick; values prefilled)                                                           |
+| Log a set with a different weight         | 3 actions                                                                               | **2 taps** (steppers or number pad, then tick)                                               |
+| Finish and save a workout                 | Finish, summary dialog, Save (3 taps)                                                   | **1 tap** to finish, summary appears with Save as the default                                |
+| Create the first routine                  | name, category, add exercises one by one, set sets/reps/rest per exercise (10+ actions) | **0**: pick a ready-made routine, or just start an empty workout and add exercises as you go |
+| Add an exercise mid-workout               | not possible                                                                            | **2 taps** (Add exercise, tap one)                                                           |
+| See last week's progress                  | open Progress, scroll through 5 sections                                                | **0**: shown on the home screen                                                              |
 
 Rule of thumb: if a task takes more than the target number of taps, it needs a better default, not more help text.
 
@@ -87,17 +87,17 @@ This is the screen that matters most.
 
 ## What is removed or hidden
 
-| Item | Decision |
-|---|---|
-| Category on routines | Remove |
-| Per-exercise "Time vs reps" switch on the main path | Automatic from the exercise; changeable under More |
-| Sets, reps, rest fields on every added exercise | Default values; edit under row expand |
-| Library as a tab | Fold into "Add exercise" |
-| Dashboard heatmap and radar | Move to Progress under More stats |
-| Body measurements (chest, waist, hips, arms, thighs, body fat, BMI) | Hide under More; weight stays front and center |
-| Onboarding tooltip tour | Replace by the "pick a ready-made routine" first-run screen |
-| Full-screen rest timer | Replace by a bottom rest bar |
-| Summary dialog before saving | Keep but make Save the one big button; discard becomes a quiet link |
+| Item                                                                | Decision                                                            |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Category on routines                                                | Remove                                                              |
+| Per-exercise "Time vs reps" switch on the main path                 | Automatic from the exercise; changeable under More                  |
+| Sets, reps, rest fields on every added exercise                     | Default values; edit under row expand                               |
+| Library as a tab                                                    | Fold into "Add exercise"                                            |
+| Dashboard heatmap and radar                                         | Move to Progress under More stats                                   |
+| Body measurements (chest, waist, hips, arms, thighs, body fat, BMI) | Hide under More; weight stays front and center                      |
+| Onboarding tooltip tour                                             | Replace by the "pick a ready-made routine" first-run screen         |
+| Full-screen rest timer                                              | Replace by a bottom rest bar                                        |
+| Summary dialog before saving                                        | Keep but make Save the one big button; discard becomes a quiet link |
 
 ## Copy rules
 

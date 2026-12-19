@@ -6,7 +6,7 @@ A free, open-source workout tracker for any kind of training: weights, bodyweigh
 - Tracking types: reps and weight, reps only, reps and band level, time
 - Local profile with goal, weekly target, BMI and stats
 - JSON backup and import, PDF report
-- Bordeaux (dark) and Oat (light) themes
+- Dark and light themes
 
 ## Install on Android
 

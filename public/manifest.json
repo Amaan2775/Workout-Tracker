@@ -4,8 +4,8 @@
   "description": "Personal home workout tracker with progress analytics",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#4A1824",
-  "theme_color": "#4A1824",
+  "background_color": "#161920",
+  "theme_color": "#161920",
   "orientation": "portrait-primary",
   "icons": [
     {

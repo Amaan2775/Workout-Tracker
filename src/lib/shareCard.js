@@ -1,6 +1,4 @@
-import { Capacitor } from '@capacitor/core';
-import { Filesystem, Directory } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
+import { shareFile } from './files.js';
 
 const W = 1080;
 const H = 1350;
@@ -73,29 +71,5 @@ export async function makeCard({ kicker, title, stats, footer = 'Tracked with Wo
   return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
 }
 
-const toBase64 = (blob) => new Promise((resolve, reject) => {
-  const r = new FileReader();
-  r.onload = () => resolve(String(r.result).split(',')[1]);
-  r.onerror = reject;
-  r.readAsDataURL(blob);
-});
-
-// Share the image: native share sheet on Android, Web Share if available, else a download.
-// Returns 'shared' or 'saved'.
-export async function shareImage(blob, filename = 'workout.png') {
-  if (Capacitor.isNativePlatform()) {
-    const written = await Filesystem.writeFile({ path: filename, data: await toBase64(blob), directory: Directory.Cache });
-    await Share.share({ files: [written.uri], dialogTitle: 'Share' });
-    return 'shared';
-  }
-  const file = new File([blob], filename, { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    await navigator.share({ files: [file] });
-    return 'shared';
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return 'saved';
-}
+// Share the image through the shared file helper
+export const shareImage = (blob, filename = 'workout.png') => shareFile(blob, filename, 'image/png');

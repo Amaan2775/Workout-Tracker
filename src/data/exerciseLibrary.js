@@ -1027,6 +1027,200 @@ export const DEFAULT_EXERCISES = [
       'Press overhead, moving your head through.',
       'Lower to your shoulders.'
     ]
+  },
+  // ===== MOBILITY (rest-day stretches) =====
+  {
+    id: 'ex-mobility-001',
+    name: 'Cat-Cow',
+    muscleGroup: 'Back',
+    secondaryMuscles: ['Core'],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'A gentle spine warm-up that moves between rounding and arching.',
+    instructions: [
+      'Start on hands and knees.',
+      'Inhale, drop your belly and lift your chest.',
+      'Exhale, round your back and tuck your chin.',
+      'Flow slowly between the two shapes.'
+    ]
+  },
+  {
+    id: 'ex-mobility-002',
+    name: "Child's Pose",
+    muscleGroup: 'Back',
+    secondaryMuscles: ['Shoulders'],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'A resting stretch for the back, hips and shoulders.',
+    instructions: [
+      'Kneel and sit back toward your heels.',
+      'Reach your arms forward on the floor.',
+      'Rest your forehead down and breathe slowly.'
+    ]
+  },
+  {
+    id: 'ex-mobility-003',
+    name: 'Hamstring Stretch',
+    muscleGroup: 'Legs',
+    secondaryMuscles: [],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'Lengthens the back of the thigh.',
+    instructions: [
+      'Sit with one leg straight and the other bent.',
+      'Hinge forward from the hips with a long back.',
+      'Hold, then switch legs.'
+    ]
+  },
+  {
+    id: 'ex-mobility-004',
+    name: 'Hip Flexor Stretch',
+    muscleGroup: 'Legs',
+    secondaryMuscles: ['Core'],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'Opens the front of the hips, tight from sitting.',
+    instructions: [
+      'Kneel on one knee with the other foot forward.',
+      'Tuck your tailbone and shift your weight forward.',
+      'Hold, then switch sides.'
+    ]
+  },
+  {
+    id: 'ex-mobility-005',
+    name: 'Quad Stretch',
+    muscleGroup: 'Legs',
+    secondaryMuscles: [],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'Stretches the front of the thigh.',
+    instructions: [
+      'Stand tall and hold onto a wall if needed.',
+      'Bend one knee and hold your ankle behind you.',
+      'Keep your knees together and hold, then switch.'
+    ]
+  },
+  {
+    id: 'ex-mobility-006',
+    name: 'Doorway Chest Stretch',
+    muscleGroup: 'Chest',
+    secondaryMuscles: ['Shoulders'],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'Opens a tight chest after pressing or desk work.',
+    instructions: [
+      'Stand in a doorway with your forearm on the frame.',
+      'Step one foot through until you feel a stretch.',
+      'Hold, then switch arms.'
+    ]
+  },
+  {
+    id: 'ex-mobility-007',
+    name: 'Cross-body Shoulder Stretch',
+    muscleGroup: 'Shoulders',
+    secondaryMuscles: [],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'Stretches the back of the shoulder.',
+    instructions: [
+      'Bring one arm across your chest.',
+      'Hold it with your other hand.',
+      'Keep your shoulders down and hold, then switch.'
+    ]
+  },
+  {
+    id: 'ex-mobility-008',
+    name: 'Thread the Needle',
+    muscleGroup: 'Back',
+    secondaryMuscles: ['Shoulders'],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'Rotates and releases the upper back.',
+    instructions: [
+      'Start on hands and knees.',
+      'Slide one arm under your body, palm up.',
+      'Rest your shoulder on the floor and hold, then switch.'
+    ]
+  },
+  {
+    id: 'ex-mobility-009',
+    name: 'Pigeon Pose',
+    muscleGroup: 'Legs',
+    secondaryMuscles: ['Core'],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'A deep hip and glute stretch.',
+    instructions: [
+      'From hands and knees, bring one knee forward behind your wrist.',
+      'Slide the other leg back and lower your hips.',
+      'Fold forward gently and hold, then switch.'
+    ]
+  },
+  {
+    id: 'ex-mobility-010',
+    name: "World's Greatest Stretch",
+    muscleGroup: 'Legs',
+    secondaryMuscles: ['Back','Core'],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'A flowing stretch for hips, hamstrings and upper back.',
+    instructions: [
+      'Step into a long lunge with your hands on the floor.',
+      'Rotate your chest and reach one arm to the sky.',
+      'Return and switch sides.'
+    ]
+  },
+  {
+    id: 'ex-mobility-011',
+    name: 'Neck Rolls',
+    muscleGroup: 'Shoulders',
+    secondaryMuscles: [],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'Releases tension in the neck and upper shoulders.',
+    instructions: [
+      'Sit or stand tall with relaxed shoulders.',
+      'Tilt your ear toward one shoulder.',
+      'Roll slowly forward and to the other side.'
+    ]
+  },
+  {
+    id: 'ex-mobility-012',
+    name: 'Cobra Stretch',
+    muscleGroup: 'Core',
+    secondaryMuscles: ['Back'],
+    difficulty: 'Beginner',
+    equipment: 'Bodyweight',
+    timeBased: true,
+    mobility: true,
+    description: 'Gently stretches the abs and front of the body.',
+    instructions: [
+      'Lie face down with hands under your shoulders.',
+      'Press up and lift your chest, hips on the floor.',
+      'Look forward and breathe, then lower.'
+    ]
   }
 ];
 

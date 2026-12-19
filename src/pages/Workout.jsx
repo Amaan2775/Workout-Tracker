@@ -11,7 +11,7 @@ import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
 import { BAND_LEVELS, bandLabel, getExerciseById } from '../data/exerciseLibrary.js';
 import { clearActiveSession, getSessions, getSettings, saveSession } from '../lib/storage.js';
-import { addExerciseToSession, updateActiveSession } from '../lib/session.js';
+import { addExerciseToSession, priorSessions, updateActiveSession } from '../lib/session.js';
 import { BADGES, earnedBadgeIds } from '../lib/badges.js';
 import { calculateStreak, isPersonalRecord } from '../lib/stats.js';
 import { formatDuration, formatTimerDisplay, weightUnit } from '../lib/format.js';
@@ -23,6 +23,7 @@ import ShareButton from '../components/ShareButton.jsx';
 import { overloadHint, plateauSessions } from '../lib/suggestions.js';
 import PlateCalc from '../components/PlateCalc.jsx';
 import QuickLog from '../components/QuickLog.jsx';
+import ExerciseDetail from '../components/ExerciseDetail.jsx';
 import { MuscleDot } from '../components/Muscle.jsx';
 import { ExercisePicker } from '../components/Pickers.jsx';
 import { Empty, Panel } from '../components/ui.jsx';
@@ -52,7 +53,7 @@ function Stepper({ label, value, step = 1, min = 0, max = 999, onChange }) {
   const set = (v) => onChange(Math.min(max, Math.max(min, Math.round(v * 100) / 100)));
   const btn = { width: 36, height: 44, borderRadius: 2, color: 'text.secondary' };
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0, bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2 }}>
       <IconButton aria-label={`Less ${label}`} sx={btn} onClick={() => set((value || 0) - step)}><Icon name="minus" size={18} /></IconButton>
       <TextField type="number" variant="standard" value={value ?? ''} onChange={e => set(parseFloat(e.target.value) || 0)}
         slotProps={{
@@ -74,13 +75,15 @@ export default function Workout() {
   const { showToast, showConfirm, startRestTimer, setPage } = useUI();
   const [summary, setSummary] = useState(null);
   const [notes, setNotes] = useState('');
+  const [minutes, setMinutes] = useState('');
   const [picking, setPicking] = useState(false);
   const [quickFor, setQuickFor] = useState(null); // exercise index for quick log
+  const [detailFor, setDetailFor] = useState(null); // exercise id for the form guide
   const [platesFor, setPlatesFor] = useState(null); // exercise index for plate calculator
   const unit = weightUnit(data.settings);
 
   // Screen stays on while a workout is open
-  const live = !!session;
+  const live = !!session && !session.logged;
   useEffect(() => { if (!live) return undefined; keepAwake(true); return () => keepAwake(false); }, [live]);
 
   if (!session && !summary) {
@@ -103,7 +106,7 @@ export default function Workout() {
       if (becameDone) {
         const ex = s.exercises[exIdx];
         // First time doing an exercise is not a record worth announcing; warm-ups never count
-        set.pr = !set.warmup && !!ex.previousSets && isPersonalRecord(getSessions(), ex.exerciseId, set, trackingOf(ex));
+        set.pr = !set.warmup && !!ex.previousSets && isPersonalRecord(priorSessions(s), ex.exerciseId, set, trackingOf(ex));
         if (set.pr) { s.prs = s.prs || []; if (!s.prs.includes(ex.exerciseId)) s.prs.push(ex.exerciseId); }
       } else { set.pr = false; delete set.effort; }
     });
@@ -112,7 +115,7 @@ export default function Workout() {
     if (ex.sets[setIdx].pr) { showToast('New personal record', 'success'); haptic('success'); } else haptic('tap');
     const settings = getSettings();
     // No rest inside a superset: rest after the last exercise of the group
-    if (settings.enableRestTimer !== false && !ex.linkNext) {
+    if (settings.enableRestTimer !== false && !ex.linkNext && !session.logged) {
       const rest = ex.rest || settings.defaultRest;
       const rate = (v) => updateActiveSession(s => { s.exercises[exIdx].sets[setIdx].effort = v; });
       if (rest > 0) startRestTimer(rest, null, ex.sets[setIdx].warmup ? null : rate);
@@ -144,7 +147,8 @@ export default function Workout() {
 
   const finish = () => {
     setNotes(session.notes || '');
-    setSummary({ elapsed: Math.floor((Date.now() - session.startedAt) / 1000) });
+    setMinutes('');
+    setSummary({ elapsed: session.logged ? 0 : Math.floor((Date.now() - session.startedAt) / 1000) });
     if ((session.prs || []).length > 0) setTimeout(fireConfetti, 500);
   };
 
@@ -152,7 +156,7 @@ export default function Workout() {
     const before = earnedBadgeIds({ sessions: getSessions(), bodyProgress: data.bodyProgress });
     saveSession({
       id: session.id, routineId: session.routineId, routineName: session.routineName, category: session.category,
-      date: session.date, duration: summary.elapsed,
+      date: session.date, duration: elapsed,
       // Warm-ups are kept apart so volume, PRs and set counts only see working sets
       exercises: exList.map(ex => ({
         exerciseId: ex.exerciseId,
@@ -180,6 +184,7 @@ export default function Workout() {
     clearActiveSession(); setSummary(null); setPage('today'); showToast('Workout discarded', 'info');
   }, 'Discard', true);
 
+  const elapsed = summary ? (session && session.logged ? Math.max(0, parseInt(minutes, 10) || 0) * 60 : summary.elapsed) : 0;
   const totalSets = exList.reduce((sum, ex) => sum + (ex.sets || []).filter(s => s.completed && !s.warmup).length, 0);
   const totalExercises = exList.filter(ex => (ex.sets || []).some(s => s.completed)).length;
   const head = { fontSize: 12, fontWeight: 600, color: 'text.secondary', textAlign: 'center' };
@@ -192,12 +197,14 @@ export default function Workout() {
             position: 'sticky', top: 0, zIndex: 1000, display: 'flex', alignItems: 'center', gap: 1,
             mx: { xs: -2, md: 0 }, px: { xs: 1, md: 0 }, mt: { xs: -2, md: 0 }, mb: 2,
             pt: { xs: 'calc(8px + env(safe-area-inset-top))', md: 0 }, pb: 1,
-            bgcolor: 'background.default', borderBottom: 1, borderColor: 'divider'
+            bgcolor: { xs: 'background.paper', md: 'background.default' }, borderBottom: 1, borderColor: 'divider'
           }}>
             <IconButton aria-label="Back to Today" onClick={() => setPage('today')}><Icon name="arrow-left" /></IconButton>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="h4" component="h1" noWrap>{session.routineName}</Typography>
-              <ElapsedTimer startedAt={session.startedAt} />
+              {session.logged
+                ? <Typography sx={{ fontFamily: MONO, fontSize: 16, color: 'text.secondary' }}>{new Date(session.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Typography>
+                : <ElapsedTimer startedAt={session.startedAt} />}
             </Box>
             <Button variant="contained" onClick={finish} sx={{ minHeight: 44 }}>Finish</Button>
           </Box>
@@ -233,6 +240,7 @@ export default function Workout() {
                       )}
                       {inGroup && <Chip size="small" label="Superset" sx={{ ml: hint ? 1 : 0, height: 22 }} />}
                     </Box>
+                    <IconButton aria-label={`About ${ex.name}`} onClick={() => setDetailFor(ex.exerciseId)}><Icon name="info" size={20} /></IconButton>
                     {barbell && <IconButton aria-label="Plate calculator" onClick={() => setPlatesFor(exIdx)}><Icon name="scale" size={20} /></IconButton>}
                     <IconButton aria-label="Quick log" onClick={() => setQuickFor(exIdx)}><Icon name="keyboard" size={20} /></IconButton>
                     <IconButton aria-label={`Remove ${ex.name}`} onClick={() => removeExercise(exIdx)}><Icon name="x" size={18} /></IconButton>
@@ -249,8 +257,9 @@ export default function Workout() {
 
                   {(ex.sets || []).map((set, setIdx) => (
                     <Box key={setIdx} sx={{
-                      display: 'grid', gridTemplateColumns: single ? ROW_ONE : ROW, gap: 0.5, px: 2, py: 0.75, alignItems: 'center',
-                      bgcolor: set.completed ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : 'transparent'
+                      display: 'grid', gridTemplateColumns: single ? ROW_ONE : ROW, gap: 0.5, mx: 1, my: 0.5, px: 1, py: 0.5, alignItems: 'center', borderRadius: 3,
+                      bgcolor: set.completed ? 'primaryContainer.main' : 'surfaceHigh',
+                      color: set.completed ? 'primaryContainer.contrastText' : 'text.primary'
                     }}>
                       <Box component="button" type="button" onClick={() => toggleWarmup(exIdx, setIdx)}
                         aria-label={set.warmup ? 'Warm-up set. Tap to make it a working set' : 'Working set. Tap to mark as warm-up'}
@@ -285,8 +294,8 @@ export default function Workout() {
                     </Box>
                   ))}
 
-                  <Box sx={{ px: 1, py: 0.5 }}>
-                    <Button size="small" color="inherit" sx={{ color: 'text.secondary' }} startIcon={<Icon name="plus" />} onClick={() => addSet(exIdx)}>Add set</Button>
+                  <Box sx={{ px: 1, py: 1 }}>
+                    <Button fullWidth color="inherit" sx={{ minHeight: 48, bgcolor: 'surfaceHigh', border: 1, borderColor: 'divider' }} startIcon={<Icon name="plus" />} onClick={() => addSet(exIdx)}>Add set</Button>
                   </Box>
                 </Panel>
               );
@@ -306,35 +315,40 @@ export default function Workout() {
       <PlateCalc open={platesFor !== null} onClose={() => setPlatesFor(null)} unit={unit}
         initial={platesFor !== null ? ((exList[platesFor].sets.find(x => !x.completed) || exList[platesFor].sets[0] || {}).weight || 0) : 0} />
 
+      <ExerciseDetail exerciseId={detailFor} onClose={() => setDetailFor(null)} />
       <ExercisePicker open={picking} onClose={() => setPicking(false)} onSelect={(id) => addExerciseToSession(id)} />
 
       <Modal open={!!summary} onClose={() => setSummary(null)} title="Workout summary" maxWidth={480}>
         {summary && session && (
           <Stack spacing={2.5}>
-            <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h2">Workout complete</Typography>
-              <Typography color="text.secondary">{session.routineName}</Typography>
-            </Box>
             <Box>
-              {[['Duration', formatDuration(summary.elapsed)], ['Exercises', totalExercises], ['Sets completed', totalSets], ['PRs', (session.prs || []).length]].map(([k, v]) => (
-                <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
-                  <Typography color="text.secondary">{k}</Typography>
-                  <Typography sx={{ fontFamily: MONO, fontWeight: 600 }}>{v}</Typography>
-                </Box>
+              <Typography variant="caption" color="primary">Workout complete</Typography>
+              <Typography variant="h2">{session.routineName}</Typography>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+              {[...(session.logged ? [] : [['Duration', formatDuration(elapsed)]]), ['Exercises', totalExercises], ['Sets', totalSets], ['Records', (session.prs || []).length]].map(([k, v]) => (
+                <Panel key={k} sx={{ p: 1.5 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{k}</Typography>
+                  <Typography sx={{ fontFamily: MONO, fontWeight: 600, color: k === 'Records' && v ? 'primary.main' : 'text.primary' }}>{v}</Typography>
+                </Panel>
               ))}
             </Box>
+            {session.logged && (
+              <TextField label="Duration in minutes (optional)" type="number" value={minutes} onChange={e => setMinutes(e.target.value)}
+                slotProps={{ htmlInput: { min: 0, max: 600, inputMode: 'numeric' } }} />
+            )}
             <ShareButton variant="outlined" fullWidth filename="workout.png" buildCard={() => ({
               kicker: (session.prs || []).length ? 'New personal record' : 'Workout complete', title: session.routineName,
               stats: [
-                { value: formatDuration(summary.elapsed), label: 'time' }, { value: totalSets, label: 'sets' },
+                ...(session.logged ? [] : [{ value: formatDuration(elapsed), label: 'time' }]), { value: totalSets, label: 'sets' },
                 { value: totalExercises, label: totalExercises === 1 ? 'exercise' : 'exercises' }, { value: (session.prs || []).length, label: (session.prs || []).length === 1 ? 'record' : 'records' }
               ]
             })} />
             <TextField id="session-notes" label="Notes (optional)" multiline minRows={2} value={notes} onChange={e => setNotes(e.target.value)} />
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
-              <Button color="error" variant="outlined" sx={{ flex: 1 }} onClick={discard}>Discard</Button>
-              <Button variant="contained" sx={{ flex: 2 }} startIcon={<Icon name="check" />} onClick={save}>Save workout</Button>
-            </Box>
+            <Stack spacing={1}>
+              <Button variant="contained" size="large" fullWidth onClick={save}>Save workout</Button>
+              <Button color="error" fullWidth sx={{ minHeight: 48 }} onClick={discard}>Discard workout</Button>
+            </Stack>
           </Stack>
         )}
       </Modal>

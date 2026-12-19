@@ -1,3 +1,6 @@
+import AddCircleOutlineRounded from '@mui/icons-material/AddCircleOutlineRounded';
+import KeyboardArrowRightRounded from '@mui/icons-material/KeyboardArrowRightRounded';
+import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import LinkRounded from '@mui/icons-material/LinkRounded';
 import KeyboardRounded from '@mui/icons-material/KeyboardRounded';
 import ScaleRounded from '@mui/icons-material/ScaleRounded';
@@ -51,10 +54,10 @@ const ICONS = {
   home: HomeRounded, 'clipboard-list': AssignmentRounded, 'book-open': MenuBookRounded, 'bar-chart': BarChartRounded,
   settings: SettingsRounded, sun: LightModeRounded, moon: DarkModeRounded, plus: AddRounded, pencil: EditRounded,
   copy: ContentCopyRounded, 'trash-2': DeleteOutlineRounded, x: CloseRounded, check: CheckRounded,
-  'check-circle': CheckCircleOutlineRounded, layers: LayersRounded, clock: ScheduleRounded,
+  'check-circle': CheckCircleOutlineRounded, 'plus-circle': AddCircleOutlineRounded, 'chevron-right': KeyboardArrowRightRounded, layers: LayersRounded, clock: ScheduleRounded,
   'grip-vertical': DragIndicatorRounded, search: SearchRounded, eye: VisibilityOutlined, timer: TimerOutlined,
   shield: ShieldOutlined, triangle: ChangeHistoryRounded, footprints: DirectionsWalkRounded, target: GpsFixedRounded,
-  'heart-pulse': MonitorHeartOutlined, calendar: CalendarMonthRounded, ruler: StraightenRounded,
+  sparkles: AutoAwesomeRounded, 'heart-pulse': MonitorHeartOutlined, calendar: CalendarMonthRounded, ruler: StraightenRounded,
   download: DownloadRounded, upload: UploadRounded, 'file-text': PictureAsPdfOutlined, 'skip-forward': SkipNextRounded,
   'circle-alert': ErrorOutlineRounded, info: InfoOutlined, 'triangle-alert': WarningAmberRounded,
   'chevron-up': KeyboardArrowUpRounded, 'chevron-down': KeyboardArrowDownRounded, link: LinkRounded, keyboard: KeyboardRounded, scale: ScaleRounded, share: ShareRounded, minus: RemoveRounded, 'arrow-left': ArrowBackRounded, 'circle-help': HelpOutlineRounded, dumbbell: FitnessCenterRounded, play: PlayArrowRounded,

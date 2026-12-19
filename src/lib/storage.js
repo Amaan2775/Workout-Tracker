@@ -126,6 +126,8 @@ export function saveSession(session) {
   } else {
     sessions.push(session);
   }
+  // Past workouts can be logged later, so keep the list in date order (stats read the last one as newest)
+  sessions.sort((a, b) => new Date(a.date) - new Date(b.date));
   return setData('sessions', sessions);
 }
 
@@ -219,20 +221,6 @@ export function completeOnboarding() {
 
 // ===== Export / Import =====
 
-export function exportData() {
-  updateProfile({ lastBackupAt: new Date().toISOString() });
-  const data = getAllData();
-  // Remove active session from export
-  const { activeSession, ...exportData } = data;
-  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `workout-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 export function importData(jsonString, mode = 'replace') {
   try {
     const imported = JSON.parse(jsonString);
@@ -253,6 +241,7 @@ export function importData(jsonString, mode = 'replace') {
       };
       current.routines = mergeArray(current.routines, imported.routines || []);
       current.sessions = mergeArray(current.sessions, imported.sessions || []);
+      current.sessions.sort((a, b) => new Date(a.date) - new Date(b.date));
       current.bodyProgress = mergeArray(current.bodyProgress, imported.bodyProgress || [], 'date');
       current.customExercises = mergeArray(current.customExercises || [], imported.customExercises || []);
       current.settings = { ...current.settings, ...(imported.settings || {}) };

@@ -2,35 +2,35 @@
    MUI components take their colors from src/theme/theme.js; keep the two in sync. */
 :root, [data-theme="bordeaux"] {
   color-scheme: dark;
-  --bg-primary: #4A1824;
-  --bg-tertiary: #5C2431;
-  --text-primary: #F5ECEE;
-  --text-secondary: #D8C7CB;
-  --border-color: rgba(245, 236, 238, 0.16);
-  --accent: #D4FF1A;
-  --chart-accent: #D4FF1A;
-  --chart-ink: #D8C7CB;
-  --chart-surface: #5A2230;
-  --chart-grid: rgba(245, 236, 238, 0.14);
-  --chart-text: #D8C7CB;
-  --chart-tip-bg: #3A1019;
-  --chart-tip-text: #F5ECEE;
+  --bg-primary: #0F1115;
+  --bg-tertiary: #1D212B;
+  --text-primary: #F1F3F7;
+  --text-secondary: #A3AAB8;
+  --border-color: #2C3240;
+  --accent: #60A5FA;
+  --chart-accent: #60A5FA;
+  --chart-ink: #A3AAB8;
+  --chart-surface: #161920;
+  --chart-grid: #2C3240;
+  --chart-text: #A3AAB8;
+  --chart-tip-bg: #262B38;
+  --chart-tip-text: #F1F3F7;
 }
 [data-theme="oat"] {
   color-scheme: light;
-  --bg-primary: #EEE5DA;
-  --bg-tertiary: #E5DACC;
-  --text-primary: #14281F;
-  --text-secondary: #1D4A35;
-  --border-color: rgba(29, 74, 53, 0.16);
-  --accent: #F2462E;
-  --chart-accent: #F2462E;
-  --chart-ink: #1D4A35;
-  --chart-surface: #F7F1E8;
-  --chart-grid: rgba(29, 74, 53, 0.14);
-  --chart-text: #1D4A35;
-  --chart-tip-bg: #14281F;
-  --chart-tip-text: #F7F1E8;
+  --bg-primary: #F4F5F7;
+  --bg-tertiary: #ECEEF2;
+  --text-primary: #111318;
+  --text-secondary: #474D59;
+  --border-color: #D4D8E0;
+  --accent: #1D4ED8;
+  --chart-accent: #1D4ED8;
+  --chart-ink: #474D59;
+  --chart-surface: #FFFFFF;
+  --chart-grid: #D4D8E0;
+  --chart-text: #474D59;
+  --chart-tip-bg: #111318;
+  --chart-tip-text: #FFFFFF;
 }
 :root {
   --m-chest: #D9694F; --m-back: #5E8FD6; --m-shoulders: #C9A23F; --m-arms: #A57BD3;

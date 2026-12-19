@@ -2,19 +2,21 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
 import Icon from './Icon.jsx';
+import { MONO } from '../theme/theme.js';
 
 // Page title bar. Sticky on phones so the heading always has a background behind it.
-export function PageHeader({ title, subtitle, children }) {
+export function PageHeader({ title, subtitle, eyebrow, children }) {
   return (
     <Box component="header" sx={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, mb: 3,
       position: { xs: 'sticky', md: 'static' }, top: 0, zIndex: 1000,
       mx: { xs: -2, md: 0 }, px: { xs: 2, md: 0 }, py: { xs: 1.5, md: 0 }, mt: { xs: -2, md: 0 },
       pt: { xs: 'calc(12px + env(safe-area-inset-top))', md: 0 },
-      bgcolor: { xs: 'background.default', md: 'transparent' },
-      borderBottom: { xs: 1, md: 0 }, borderColor: 'divider'
+      bgcolor: { xs: 'background.paper', md: 'transparent' },
+      borderBottomStyle: 'solid', borderBottomWidth: { xs: 1, md: 0 }, borderColor: 'divider'
     }}>
       <Box sx={{ minWidth: 0 }}>
+        {eyebrow && <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO, display: 'block', textTransform: 'uppercase' }}>{eyebrow}</Typography>}
         <Typography variant="h2" component="h1" noWrap>{title}</Typography>
         {subtitle && <Typography variant="body2" color="text.secondary" noWrap>{subtitle}</Typography>}
       </Box>

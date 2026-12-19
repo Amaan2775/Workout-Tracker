@@ -1,3 +1,5 @@
+import { getExerciseById, getTracking } from './exerciseLibrary.js';
+
 // Ready-made routines shown on first run. Each slot: [exerciseId, sets, reps or seconds]
 // Timed exercises (Plank etc.) use seconds.
 export const STARTER_ROUTINES = [
@@ -45,6 +47,33 @@ export const STARTER_ROUTINES = [
   }
 ];
 
+// Rest-day stretching and mobility. One set per stretch, seconds per set.
+export const MOBILITY_ROUTINES = [
+  {
+    id: 'mobility-morning',
+    name: '10 minute morning mobility',
+    blurb: 'Wake up the spine, hips and neck',
+    minutes: 10,
+    slots: [['ex-mobility-001', 1, 45], ['ex-mobility-002', 1, 45], ['ex-mobility-008', 1, 40], ['ex-mobility-010', 1, 45], ['ex-mobility-011', 1, 30], ['ex-mobility-012', 1, 30]]
+  },
+  {
+    id: 'mobility-lower',
+    name: 'Lower body stretch',
+    blurb: 'Hamstrings, quads, hips, glutes',
+    minutes: 10,
+    slots: [['ex-mobility-003', 1, 45], ['ex-mobility-004', 1, 45], ['ex-mobility-005', 1, 45], ['ex-mobility-009', 1, 60]]
+  },
+  {
+    id: 'mobility-upper',
+    name: 'Upper body stretch',
+    blurb: 'Chest, shoulders, upper back, neck',
+    minutes: 8,
+    slots: [['ex-mobility-006', 1, 40], ['ex-mobility-007', 1, 40], ['ex-mobility-008', 1, 40], ['ex-mobility-011', 1, 30], ['ex-mobility-002', 1, 45]]
+  }
+];
+
+export const READY_MADE = [...STARTER_ROUTINES, ...MOBILITY_ROUTINES];
+
 export function routineFromStarter(starter, defaultRest, generateId) {
   return {
     id: generateId(),
@@ -52,7 +81,7 @@ export function routineFromStarter(starter, defaultRest, generateId) {
     category: 'Custom',
     createdAt: new Date().toISOString(),
     exercises: starter.slots.map(([exerciseId, sets, n]) => {
-      const timed = exerciseId === 'ex-core-001' || exerciseId === 'ex-core-002';
+      const timed = getTracking(getExerciseById(exerciseId)) === 'time';
       return { exerciseId, sets, reps: timed ? null : n, duration: timed ? n : null, rest: defaultRest, notes: '' };
     })
   };

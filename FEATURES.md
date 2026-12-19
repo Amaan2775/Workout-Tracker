@@ -37,16 +37,16 @@ Ideas for what to build next. Tick items off as they ship.
 - [x] Home-screen widget: next routine, start button, week progress
 
 ## Data and safety
-- [ ] Auto-backup to a file or Google Drive on a schedule
-- [ ] Restore or import from other apps (Strong or Hevy CSV)
+- [x] Auto-backup to a file on a schedule (Documents/WorkoutTracker; Google Drive needs a sign-in, so sync that folder with the Drive app)
+- [x] Restore or import from other apps (Strong or Hevy CSV)
 - [ ] Optional app lock (PIN or fingerprint)
-- [ ] Export to CSV and PDF reports
+- [x] Export to CSV and PDF reports
 
 ## Content
-- [ ] Exercise detail with form tips and a short GIF or illustration
-- [ ] Multi-week programs (for example a 4-week beginner plan)
+- [x] Exercise detail with form tips and a short GIF or illustration (form tips and demo link, no built-in GIF)
+- [x] Multi-week programs (for example a 4-week beginner plan)
 - [ ] Hindi and other language support
-- [ ] Rest-day stretching and mobility routines
+- [x] Rest-day stretching and mobility routines
 
 ## Suggested next
 Copy last workout, progressive overload hint, and the native pieces (rest notification, haptics, reminder). They help consistency most for the least effort.

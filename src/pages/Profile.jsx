@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import Alert from '@mui/material/Alert';
-import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -12,11 +10,10 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useUI } from '../context/UIContext.jsx';
 import { useData } from '../lib/useData.js';
-import { exportData, generateId, saveBodyEntry, updateProfile } from '../lib/storage.js';
+import { generateId, saveBodyEntry, updateProfile } from '../lib/storage.js';
 import { calculateLongestStreak, calculateStreak, getThisWeekSessions } from '../lib/stats.js';
 import {
-  GOALS, backupDue, bmiCategory, calcBmi, favoriteMuscle, firstSessionDate, goalLabel,
-  initials, totalPRs, totalVolume
+  GOALS, bmiCategory, calcBmi, favoriteMuscle, firstSessionDate, totalPRs, totalVolume
 } from '../lib/profileStats.js';
 import { formatDate, formatDuration, weightUnit } from '../lib/format.js';
 import Icon from '../components/Icon.jsx';
@@ -24,7 +21,7 @@ import Modal from '../components/Modal.jsx';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import NumField from '../components/NumField.jsx';
-import { PageHeader, Panel } from '../components/ui.jsx';
+import { Panel } from '../components/ui.jsx';
 import { MONO } from '../theme/theme.js';
 
 const cmToFtIn = (cm) => {
@@ -39,7 +36,7 @@ export const heightLabel = (cm, heightUnit) => {
   return `${Math.round(cm)} cm`;
 };
 
-function EditProfile({ open, onClose, profile, units, lastWeight }) {
+export function EditProfile({ open, onClose, profile, units, lastWeight }) {
   const { showToast } = useUI();
   const unit = weightUnit({ units });
   const [form, setForm] = useState(null);
@@ -135,10 +132,9 @@ function Stat({ label, value }) {
   );
 }
 
-export default function Profile({ embedded }) {
+// Weekly target, body figures and totals. Opened from the Me page.
+export default function ProfileDetails() {
   const { profile, sessions, bodyProgress, settings } = useData();
-  const { showToast } = useUI();
-  const [editing, setEditing] = useState(false);
   const units = settings.units || 'metric';
   const unit = weightUnit(settings);
 
@@ -157,49 +153,13 @@ export default function Profile({ embedded }) {
     goalPct = Math.max(0, Math.min(100, ((last.weight - first.weight) / (profile.targetWeight - first.weight)) * 100));
   }
 
-  const backup = () => { exportData(); showToast('Backup downloaded', 'success'); };
-
   return (
-    <Box id="page-profile">
-      {embedded ? (
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
-          <Button variant="outlined" color="inherit" size="small" startIcon={<Icon name="pencil" />} onClick={() => setEditing(true)}>Edit profile</Button>
-        </Box>
-      ) : (
-        <PageHeader title="Profile" subtitle="Stored on this device only">
-          <Button variant="outlined" color="inherit" size="small" startIcon={<Icon name="pencil" />} onClick={() => setEditing(true)}>Edit</Button>
-        </PageHeader>
-      )}
-
-      {backupDue(profile, sessions) && (
-        <Alert severity="warning" variant="outlined" sx={{ mb: 2, borderRadius: 3, bgcolor: "surfaceHigh" }}
-          action={<Button color="inherit" size="small" sx={{ whiteSpace: "nowrap" }} onClick={backup}>Back up</Button>}>
-          {profile.lastBackupAt ? `Last backup was ${formatDate(profile.lastBackupAt)}.` : 'No backup yet.'} Your data lives only on this device.
-        </Alert>
-      )}
-
-      <Panel sx={{ mb: 2, bgcolor: 'surfaceHigh', p: { xs: 2.5, sm: 3 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Avatar sx={{ width: 64, height: 64, bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 700, fontSize: 24 }}>
-            {initials(profile.name) || <Icon name="person" size={32} />}
-          </Avatar>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h2" noWrap>{profile.name || 'Your profile'}</Typography>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.75 }}>
-              <Chip size="small" label={goalLabel(profile.goal)} />
-              {age && <Chip size="small" label={`${age} years`} />}
-              {profile.heightCm && <Chip size="small" label={heightLabel(profile.heightCm, profile.heightUnit)} />}
-              {since && <Chip size="small" label={`Since ${formatDate(since)}`} />}
-            </Box>
-          </Box>
-        </Box>
-        {!profile.name && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-            Add your name, goal and height to unlock weekly target and BMI.
-          </Typography>
-        )}
-      </Panel>
-
+    <Box>
+      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+        {age && <Chip size="small" label={`${age} years`} />}
+        {profile.heightCm && <Chip size="small" label={heightLabel(profile.heightCm, profile.heightUnit)} />}
+        {since && <Chip size="small" label={`Since ${formatDate(since)}`} />}
+      </Box>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 6 }}>
           <Panel title="Weekly target" sx={{ height: '100%' }}>
@@ -243,21 +203,15 @@ export default function Profile({ embedded }) {
           </Panel>
         </Grid>
 
-        <Grid size={{ xs: 6, md: 3 }}><Stat label="Workouts" value={sessions.length} /></Grid>
-        <Grid size={{ xs: 6, md: 3 }}><Stat label="Current streak" value={calculateStreak(sessions)} /></Grid>
-        <Grid size={{ xs: 6, md: 3 }}><Stat label="Longest streak" value={calculateLongestStreak(sessions)} /></Grid>
-        <Grid size={{ xs: 6, md: 3 }}><Stat label="Personal records" value={totalPRs(sessions)} /></Grid>
-        <Grid size={{ xs: 6, md: 3 }}><Stat label="Total time" value={formatDuration(sessions.reduce((s, x) => s + (x.duration || 0), 0))} /></Grid>
-        <Grid size={{ xs: 6, md: 3 }}><Stat label={`Volume lifted (${unit})`} value={totalVolume(sessions).toLocaleString()} /></Grid>
-        <Grid size={{ xs: 6, md: 3 }}><Stat label="Most trained" value={fav || '—'} /></Grid>
-        <Grid size={{ xs: 6, md: 3 }}><Stat label="Last backup" value={profile.lastBackupAt ? formatDate(profile.lastBackupAt) : 'Never'} /></Grid>
+        <Grid size={{ xs: 6, md: 6 }}><Stat label="Workouts" value={sessions.length} /></Grid>
+        <Grid size={{ xs: 6, md: 6 }}><Stat label="Current streak" value={calculateStreak(sessions)} /></Grid>
+        <Grid size={{ xs: 6, md: 6 }}><Stat label="Longest streak" value={calculateLongestStreak(sessions)} /></Grid>
+        <Grid size={{ xs: 6, md: 6 }}><Stat label="Personal records" value={totalPRs(sessions)} /></Grid>
+        <Grid size={{ xs: 6, md: 6 }}><Stat label="Total time" value={formatDuration(sessions.reduce((s, x) => s + (x.duration || 0), 0))} /></Grid>
+        <Grid size={{ xs: 6, md: 6 }}><Stat label={`Volume lifted (${unit})`} value={totalVolume(sessions).toLocaleString()} /></Grid>
+        <Grid size={{ xs: 6, md: 6 }}><Stat label="Most trained" value={fav || '—'} /></Grid>
+        <Grid size={{ xs: 6, md: 6 }}><Stat label="Last backup" value={profile.lastBackupAt ? formatDate(profile.lastBackupAt) : 'Never'} /></Grid>
       </Grid>
-
-      <Box sx={{ mt: 2 }}>
-        <Button variant="outlined" color="inherit" startIcon={<Icon name="download" />} onClick={backup}>Back up my data</Button>
-      </Box>
-
-      <EditProfile open={editing} onClose={() => setEditing(false)} profile={profile} units={units} lastWeight={last ? last.weight : null} />
     </Box>
   );
 }

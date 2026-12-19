@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/geist';
-import '@fontsource-variable/geist-mono';
+import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/red-hat-mono';
 import './styles/tokens.css';
 import { Capacitor } from '@capacitor/core';
 import App from './App.jsx';

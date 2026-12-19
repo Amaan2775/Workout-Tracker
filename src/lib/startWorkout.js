@@ -1,20 +1,22 @@
-import { clearActiveSession, generateId, getActiveSession, getSessions, getSettings, saveRoutine } from './storage.js';
+import { clearActiveSession, generateId, getActiveSession, getRoutines, getSessions, getSettings, saveRoutine } from './storage.js';
 import { beginSession } from './session.js';
 import { routineFromStarter } from '../data/starterRoutines.js';
 
 const EMPTY = { id: null, name: 'Workout', category: 'Custom', exercises: [] };
 
 // ui = { setPage, showConfirm }. Starts a workout from a routine, or an empty one if routine is null.
-export function startWorkout(ui, routine = null) {
-  const go = () => { beginSession(routine || EMPTY); ui.setPage('workout'); };
+// opts.date logs a past workout instead of starting one now
+export function startWorkout(ui, routine = null, opts = {}) {
+  const go = () => { beginSession(routine || EMPTY, opts); ui.setPage('workout'); };
   if (getActiveSession()) {
     ui.showConfirm('Workout in progress', 'Discard it and start a new one?', () => { clearActiveSession(); go(); }, 'Discard and start', true);
   } else go();
 }
 
 export function startFromStarter(ui, starter) {
-  const routine = routineFromStarter(starter, getSettings().defaultRest, generateId);
-  saveRoutine(routine);
+  const existing = getRoutines().find(r => r.name === starter.name);
+  const routine = existing || routineFromStarter(starter, getSettings().defaultRest, generateId);
+  if (!existing) saveRoutine(routine);
   startWorkout(ui, routine);
 }
 

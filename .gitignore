@@ -2,3 +2,6 @@ node_modules
 dist
 *.keystore
 *.jks
+
+# Local test data (made by scripts/make-demo-data.mjs)
+demo-data.json

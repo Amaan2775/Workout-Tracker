@@ -28,6 +28,7 @@ import Icon from '../components/Icon.jsx';
 import ChartCanvas from '../components/ChartCanvas.jsx';
 import NumField from '../components/NumField.jsx';
 import { stalledExercises } from '../lib/suggestions.js';
+import AiInsight from '../components/AiInsight.jsx';
 import Compare from '../components/Compare.jsx';
 import Heatmap from '../components/Heatmap.jsx';
 import { PageHeader, Panel, SectionTitle } from '../components/ui.jsx';
@@ -280,6 +281,7 @@ export default function Progress() {
     <Box id="page-progress">
       <PageHeader title="Progress" />
       <Compare sessions={sessions} unit={unit} />
+      <AiInsight />
       {stalledExercises(sessions).length > 0 && (
         <Panel title="Needs a push" sx={{ mt: 2 }}>
           {stalledExercises(sessions).map(x => (

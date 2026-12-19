@@ -23,24 +23,26 @@ function Delta({ cur, prev }) {
 export default function Compare({ sessions, unit }) {
   const cur = weekSummary(sessions, 0);
   const prev = weekSummary(sessions, 1);
-  const rows = [
+  const cells = [
     ['Workouts', cur.count, prev.count, v => v],
     ['Time', cur.minutes, prev.minutes, v => `${v} min`],
     ['Sets', cur.sets, prev.sets, v => v]
   ];
-  if (cur.effort || prev.effort) rows.push(['Effort', cur.effort, prev.effort, v => (v ? ['', 'Easy', 'Good', 'Hard'][Math.round(v)] : '-')]);
-  if (cur.volume || prev.volume) rows.push([`Volume`, cur.volume, prev.volume, v => `${v.toLocaleString()} ${unit}`]);
+  if (cur.volume || prev.volume) cells.push(['Volume', cur.volume, prev.volume, v => `${v.toLocaleString()} ${unit}`]);
+  if (cur.effort || prev.effort) cells.push(['Effort', cur.effort, prev.effort, v => (v ? ['', 'Easy', 'Good', 'Hard'][Math.round(v)] : '-')]);
 
   return (
-    <Panel title="This week vs last week">
-      {rows.map(([label, c, p, fmt], i) => (
-        <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1.1, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
-          <Typography color="text.secondary" sx={{ flex: 1 }}>{label}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>{fmt(p)}</Typography>
-          <Typography sx={{ fontFamily: MONO, fontWeight: 600, minWidth: 80, textAlign: 'right' }}>{fmt(c)}</Typography>
-          <Box sx={{ minWidth: 56, display: 'flex', justifyContent: 'flex-end' }}><Delta cur={c} prev={p} /></Box>
-        </Box>
+    <Box component="section" aria-label="This week vs last week" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
+      {cells.map(([label, c, p, fmt]) => (
+        <Panel key={label} sx={{ p: 2, '&:last-of-type:nth-of-type(odd)': { gridColumn: '1 / -1' } }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+            <Typography variant="caption" color="text.secondary">{label}</Typography>
+            <Delta cur={c} prev={p} />
+          </Box>
+          <Typography noWrap sx={{ fontFamily: MONO, fontSize: 22, fontWeight: 600 }}>{fmt(c)}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>{fmt(p)} last week</Typography>
+        </Panel>
       ))}
-    </Panel>
+    </Box>
   );
 }

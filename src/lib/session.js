@@ -36,29 +36,39 @@ function buildExercise(slot, sessions) {
   };
 }
 
+// Sessions that happened before this one. A logged past workout ignores anything newer.
+export function priorSessions(session) {
+  const all = getSessions();
+  return session && session.logged ? all.filter(x => new Date(x.date) < new Date(session.date)) : all;
+}
+
 // Add an exercise (3 default sets) to the running session
 export function addExerciseToSession(exerciseId) {
   const ex = getExerciseById(exerciseId);
   const timed = getTracking(ex) === 'time';
   const slot = { exerciseId, sets: 3, reps: timed ? null : 10, duration: timed ? 30 : null, rest: null };
-  return updateActiveSession(s => { s.exercises.push(buildExercise(slot, getSessions())); });
+  return updateActiveSession(s => { s.exercises.push(buildExercise(slot, priorSessions(s))); });
 }
 
 // Build and persist a fresh active session from a routine
-export function beginSession(routine) {
-  const sessions = getSessions();
+// opts.date (a Date) logs a workout that already happened
+export function beginSession(routine, opts = {}) {
+  const logged = !!opts.date;
+  const date = logged ? opts.date.toISOString() : new Date().toISOString();
+  const sessions = logged ? getSessions().filter(x => new Date(x.date) < opts.date) : getSessions();
 
   const session = {
     id: generateId(),
     routineId: routine.id,
     routineName: routine.name,
     category: routine.category,
-    date: new Date().toISOString(),
+    date,
     startedAt: Date.now(),
     duration: 0,
     exercises: (routine.exercises || []).map(slot => buildExercise(slot, sessions)),
     notes: '',
-    prs: []
+    prs: [],
+    ...(logged ? { logged: true } : {})
   };
 
   saveActiveSession(session);

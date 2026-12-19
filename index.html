@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Personal home workout tracker. Log workouts, track progress and personal records. All data stays on your device.">
-  <meta name="theme-color" content="#4A1824">
+  <meta name="theme-color" content="#161920">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Workout Tracker</title>
@@ -16,19 +16,19 @@
       var light = ['oat', 'light', 'cornflower'];
       var theme = light.indexOf(t) > -1 ? 'oat' : 'bordeaux';
       document.documentElement.setAttribute('data-theme', theme);
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'oat' ? '#EEE5DA' : '#4A1824');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'oat' ? '#FFFFFF' : '#161920');
     } catch (e) {}
   </script>
   <style>
     /* Launch splash: shown until the app has mounted */
     #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
-      background: #4A1824; color: #F4ECEE; opacity: 1; }
-    [data-theme="oat"] #splash { background: #EEE5DA; color: #1D4A35; }
+      background: #0F1115; color: #F1F3F7; opacity: 1; }
+    [data-theme="oat"] #splash { background: #F4F5F7; color: #111318; }
     #splash.hide { opacity: 0; pointer-events: none; transition: opacity 280ms ease-out; }
     #splash svg { width: 168px; height: auto; overflow: visible; }
     #splash .bar { stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 112; stroke-dashoffset: 112; animation: sp-bar 420ms 80ms cubic-bezier(.2,.8,.2,1) forwards; }
-    #splash .plate { fill: #D4FF1A; transform-box: fill-box; transform-origin: center; transform: scaleY(0); animation: sp-plate 360ms cubic-bezier(.2,1.2,.3,1) forwards; }
-    [data-theme="oat"] #splash .plate { fill: #F2462E; }
+    #splash .plate { fill: #60A5FA; transform-box: fill-box; transform-origin: center; transform: scaleY(0); animation: sp-plate 360ms cubic-bezier(.2,1.2,.3,1) forwards; }
+    [data-theme="oat"] #splash .plate { fill: #1D4ED8; }
     #splash .p1 { animation-delay: 380ms } #splash .p2 { animation-delay: 460ms } #splash .p3 { animation-delay: 540ms } #splash .p4 { animation-delay: 620ms }
     #splash .word { font: 600 20px/1 system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0; opacity: 0; animation: sp-word 360ms 700ms ease-out forwards; }
     @keyframes sp-bar { to { stroke-dashoffset: 0 } }
