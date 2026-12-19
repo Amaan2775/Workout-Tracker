@@ -16,6 +16,7 @@ import { useData } from '../lib/useData.js';
 import { completeOnboarding } from '../lib/storage.js';
 import { formatMinSec } from '../lib/format.js';
 import Icon from './Icon.jsx';
+import { useBackClose } from '../lib/useBackClose.js';
 import Modal from './Modal.jsx';
 import { MONO } from '../theme/theme.js';
 
@@ -39,6 +40,7 @@ export function Toasts() {
 export function ConfirmDialog() {
   const { confirmCfg, closeConfirm } = useUI();
   const cfg = confirmCfg;
+  useBackClose(!!cfg, closeConfirm);
   return (
     <Dialog open={!!cfg} onClose={closeConfirm} sx={{ zIndex: 1600 }} maxWidth="xs" fullWidth role="alertdialog">
       {cfg && (

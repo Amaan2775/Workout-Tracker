@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { playBeep } from '../lib/feedback.js';
 import { cancelRestNotification, haptic, scheduleRestNotification } from '../lib/native.js';
 import { getActiveSession } from '../lib/storage.js';
+import { closeTop } from '../lib/backStack.js';
 
 const UIContext = createContext(null);
 export const useUI = () => useContext(UIContext);
@@ -43,6 +44,8 @@ export function UIProvider({ children }) {
   useEffect(() => {
     window.history.replaceState({ page: 'today' }, '');
     const onPop = (e) => {
+      // Browser back with a sheet open: close it and stay on this page
+      if (closeTop()) { window.history.pushState({ page: pageRef.current }, ''); return; }
       let next = (e.state && e.state.page) || 'today';
       if (next === 'workout' && !getActiveSession()) { next = 'today'; window.history.replaceState({ page: next }, ''); }
       pageRef.current = next;

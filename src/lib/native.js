@@ -1,3 +1,5 @@
+import { App as CapApp } from '@capacitor/app';
+import { closeTop } from './backStack.js';
 // Android-only features, all safe to call in a browser (they do nothing or fall back).
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
@@ -106,7 +108,18 @@ function syncWidget(data) {
 }
 
 // Call once at startup. Re-syncs reminder and widget whenever the data changes.
+// Android back gesture: close the open sheet, else go to the previous page, else leave the app
+function handleBackButton() {
+  if (Capacitor.getPlatform() !== 'android') return;
+  CapApp.addListener('backButton', ({ canGoBack }) => {
+    if (closeTop()) return;
+    if (canGoBack) window.history.back();
+    else CapApp.minimizeApp();
+  });
+}
+
 export function startNativeSync() {
+  handleBackButton();
   if (!native()) return;
   let t = null;
   const run = () => { const d = getAllData(); syncReminder(d); syncWidget(d); autoBackupIfDue(d); };
